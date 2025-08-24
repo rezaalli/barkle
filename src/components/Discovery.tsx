@@ -104,6 +104,30 @@ export const Discovery = () => {
     setShowMatchModal(false);
   };
 
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    switch (tab) {
+      case 'discover':
+        // Already on discover page
+        break;
+      case 'matches':
+        navigate('/matches');
+        break;
+      case 'playdates':
+        toast({
+          title: "Coming Soon!",
+          description: "Playdate management is coming soon.",
+        });
+        break;
+      case 'profile':
+        toast({
+          title: "Coming Soon!",
+          description: "Profile management is coming soon.",
+        });
+        break;
+    }
+  };
+
   // Reset to beginning if we run out of dogs
   useEffect(() => {
     if (currentDogIndex >= dogs.length) {
@@ -237,7 +261,7 @@ export const Discovery = () => {
         </div>
       </main>
 
-      <BottomNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+      <BottomNavigation activeTab={activeTab} onTabChange={handleTabChange} />
 
       <FilterModal 
         isOpen={showFilterModal}
