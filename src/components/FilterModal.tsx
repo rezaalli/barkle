@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ChevronRight, Bed, Zap, Star, Users, Trophy, Heart, Shield, TreePine, Mountain, Home, Syringe, Cpu, GraduationCap } from "lucide-react";
+import { X, ChevronRight, Bed, Zap, Star, Users, Trophy, Heart, Shield, TreePine, Mountain, Home, Syringe, Cpu, GraduationCap, Gamepad2, BrainCircuit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
@@ -22,6 +22,8 @@ export interface FilterOptions {
   personalityTraits: string[];
   trainingLevel: string;
   favoriteActivities: string[];
+  playStyles: string[];
+  temperament: string[];
   isVaccinated: boolean;
   isSpayedNeutered: boolean;
   isMicrochipped: boolean;
@@ -35,6 +37,8 @@ const popularBreeds = ['🐕 Golden Retriever', '🐕‍🦺 Labrador', '🐺 Ge
 const personalityTraits = ['🐕 Dog Social', '👶 Kid Friendly', '🏊‍♂️ Water Lover', '🥎 Fetch Expert', '🧸 Gentle Giant', '🎾 Ball Obsessed', '🏃‍♂️ Adventure Buddy', '🛋️ Couch Potato'];
 const trainingLevels = ['Obedience Champion', 'Work in Progress', 'Puppy School Dropout'];
 const activities = ['Park Adventures', 'Beach Days', 'Hiking Trails', 'Indoor Playtime'];
+const playStyleOptions = ['🤝 Gentle Play', '💪 Rough & Tumble', '🏃 Chase Games', '🎯 Tug of War', '🎮 Solo Player', '👥 Group Play', '🎾 Ball Games', '🧩 Puzzle Player'];
+const temperamentOptions = ['😌 Calm & Laid Back', '⚡ Energetic & Excitable', '😊 Shy & Reserved', '🌟 Confident & Outgoing', '🎪 Playful & Goofy', '🦁 Independent Spirit', '🦋 Social Butterfly', '🛡️ Protective & Loyal'];
 const specialNeedsOptions = ['🦴 Senior Dogs Welcome', '🐕‍🦺 Rescue Dogs', '♿ Special Needs OK', '🏠 Indoor Dogs Only'];
 
 export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProps) => {
@@ -48,6 +52,8 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
   const [selectedPersonalityTraits, setSelectedPersonalityTraits] = useState<string[]>(['🐕 Dog Social', '🏊‍♂️ Water Lover', '🎾 Ball Obsessed']);
   const [selectedTrainingLevel, setSelectedTrainingLevel] = useState('Work in Progress');
   const [selectedActivities, setSelectedActivities] = useState<string[]>(['Park Adventures', 'Indoor Playtime']);
+  const [selectedPlayStyles, setSelectedPlayStyles] = useState<string[]>(['🤝 Gentle Play', '🎾 Ball Games']);
+  const [selectedTemperament, setSelectedTemperament] = useState<string[]>(['🌟 Confident & Outgoing', '🎪 Playful & Goofy']);
   const [isVaccinated, setIsVaccinated] = useState(true);
   const [isSpayedNeutered, setIsSpayedNeutered] = useState(false);
   const [isMicrochipped, setIsMicrochipped] = useState(true);
@@ -73,6 +79,8 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
       personalityTraits: selectedPersonalityTraits,
       trainingLevel: selectedTrainingLevel,
       favoriteActivities: selectedActivities,
+      playStyles: selectedPlayStyles,
+      temperament: selectedTemperament,
       isVaccinated,
       isSpayedNeutered,
       isMicrochipped,
@@ -92,6 +100,8 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
     setSelectedPersonalityTraits([]);
     setSelectedTrainingLevel('');
     setSelectedActivities([]);
+    setSelectedPlayStyles([]);
+    setSelectedTemperament([]);
     setIsVaccinated(false);
     setIsSpayedNeutered(false);
     setIsMicrochipped(false);
@@ -343,6 +353,52 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
                             {index === 3 && <Home />}
                           </div>
                           {activity}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Play Styles */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Gamepad2 className="w-5 h-5 text-blue-500" />
+                      <h3 className="text-lg font-bold text-foreground">Play Styles</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {playStyleOptions.map((style) => (
+                        <button
+                          key={style}
+                          onClick={() => toggleSelection(style, selectedPlayStyles, setSelectedPlayStyles)}
+                          className={`px-4 py-2 rounded-full text-sm font-semibold transition-all transform hover:scale-105 ${
+                            selectedPlayStyles.includes(style)
+                              ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-md'
+                              : 'border-2 border-border bg-background text-foreground hover:border-blue-400'
+                          }`}
+                        >
+                          {style}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Temperament */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <BrainCircuit className="w-5 h-5 text-purple-500" />
+                      <h3 className="text-lg font-bold text-foreground">Temperament</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {temperamentOptions.map((temperament) => (
+                        <button
+                          key={temperament}
+                          onClick={() => toggleSelection(temperament, selectedTemperament, setSelectedTemperament)}
+                          className={`px-4 py-2 rounded-full text-sm font-semibold transition-all transform hover:scale-105 ${
+                            selectedTemperament.includes(temperament)
+                              ? 'bg-gradient-to-r from-purple-500 to-violet-500 text-white shadow-md'
+                              : 'border-2 border-border bg-background text-foreground hover:border-purple-400'
+                          }`}
+                        >
+                          {temperament}
                         </button>
                       ))}
                     </div>
