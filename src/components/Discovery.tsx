@@ -138,9 +138,7 @@ export const Discovery = () => {
           </Button>
           <Button variant="ghost" size="icon" className="rounded-full relative">
             <MessageCircle className="w-5 h-5" />
-            {messageCount > 0 && <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                {messageCount}
-              </span>}
+            {messageCount > 0}
           </Button>
         </div>
       </header>
@@ -173,11 +171,7 @@ export const Discovery = () => {
         </div>
         
         {/* Next Card (Partially Visible) */}
-        {nextDog && (
-          <div className="absolute inset-0 p-4 transform scale-95 opacity-50 -z-10">
-            <SwipeCard dog={nextDog} />
-          </div>
-        )}
+        {nextDog}
         
         {/* Swipe Action Buttons */}
         <div className="absolute bottom-8 left-0 right-0 flex justify-center space-x-6 z-10">
