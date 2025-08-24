@@ -171,7 +171,11 @@ export const Discovery = () => {
         </div>
         
         {/* Next Card (Partially Visible) */}
-        {nextDog}
+        {nextDog && (
+          <div className="absolute inset-0 p-4 scale-95 opacity-50 pointer-events-none">
+            <SwipeCard dog={nextDog} />
+          </div>
+        )}
         
         {/* Swipe Action Buttons */}
         <div className="absolute bottom-8 left-0 right-0 flex justify-center space-x-6 z-10">
