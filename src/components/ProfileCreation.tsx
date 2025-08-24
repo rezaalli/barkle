@@ -12,6 +12,7 @@ import { GenderSelector } from "./GenderSelector";
 import { EnergySlider } from "./EnergySlider";
 import { PhotoGalleryPreview } from "./PhotoGalleryPreview";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 
 interface DogProfile {
   name: string;
@@ -26,6 +27,7 @@ interface DogProfile {
 
 export const ProfileCreation = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [currentStep] = useState(1);
   const [profile, setProfile] = useState<DogProfile>({
     name: "",
@@ -57,6 +59,9 @@ export const ProfileCreation = () => {
       title: "Progress Saved! 🐕",
       description: `${profile.name}'s profile is looking great!`,
     });
+    
+    // Navigate to verification page
+    navigate("/verification");
   };
 
   const handleSaveDraft = () => {
@@ -68,7 +73,7 @@ export const ProfileCreation = () => {
 
   return (
     <div className="max-w-md mx-auto bg-card min-h-screen relative">
-      <MobileHeader title="Create Pup Profile" />
+      <MobileHeader title="Create Pup Profile" showBack={false} />
       
       <main className="pb-20">
         <ProgressBar currentStep={2} totalSteps={5} />
