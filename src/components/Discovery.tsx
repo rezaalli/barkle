@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { X, Heart, Star, SlidersHorizontal, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwipeCard } from "./SwipeCard";
@@ -20,6 +21,7 @@ const filterChips = [
 
 export const Discovery = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [dogs, setDogs] = useState<DogProfile[]>(mockDogs);
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
   const [showFilterModal, setShowFilterModal] = useState(false);
@@ -93,6 +95,9 @@ export const Discovery = () => {
       title: "Message Sent! 📩",
       description: `Your message to ${matchedDog?.name} has been sent!`,
     });
+    
+    // Navigate to chat
+    navigate(`/chat/${matchedDog?.id}`);
   };
 
   const handleKeepSwiping = () => {

@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import OwnerVerification from "./pages/OwnerVerification";
 import PetHealthVerification from "./pages/PetHealthVerification";
 import Discovery from "./pages/Discovery";
+import ChatConversation from "./pages/ChatConversation";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ const App = () => (
           <Route path="/verification" element={<OwnerVerification />} />
           <Route path="/health-verification" element={<PetHealthVerification />} />
           <Route path="/discover" element={<Discovery />} />
+          <Route path="/chat/:matchId" element={<ChatConversation />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
