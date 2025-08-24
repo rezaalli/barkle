@@ -44,8 +44,8 @@ export const PetHealthVerification = () => {
       description: "Your pup is ready to start making friends!",
     });
     
-    // Navigate to main app or dashboard
-    navigate("/");
+    // Navigate to discovery page
+    navigate("/discover");
   };
 
   const petName = selectedPet === "buddy" ? "Buddy" : "Max";
