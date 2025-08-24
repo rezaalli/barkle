@@ -64,8 +64,8 @@ export const OwnerVerification = () => {
       description: "Your account has been verified. Welcome to Barkle!",
     });
     
-    // Navigate to next step or dashboard
-    navigate("/profile-complete");
+    // Navigate to health verification
+    navigate("/health-verification");
   };
 
   return (
