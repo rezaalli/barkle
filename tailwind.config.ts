@@ -61,7 +61,22 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				// Barkle brand colors
+				barkle: {
+					primary: 'hsl(var(--barkle-primary))',
+					secondary: 'hsl(var(--barkle-secondary))',
+					tertiary: 'hsl(var(--barkle-tertiary))',
+					light: 'hsl(var(--barkle-light))',
+					dark: 'hsl(var(--barkle-dark))'
 				}
+			},
+			backgroundImage: {
+				'gradient-barkle': 'var(--gradient-primary)',
+				'gradient-warm': 'var(--gradient-warm)'
+			},
+			boxShadow: {
+				'barkle': 'var(--shadow-barkle)'
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
