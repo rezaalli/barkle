@@ -76,7 +76,7 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="w-5 h-5" />
             </Button>
-            <h3 className="text-lg font-semibold">Filters</h3>
+            <h3 className="text-lg font-semibold">Narrow your search</h3>
             <div className="w-10" />
           </div>
 
