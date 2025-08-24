@@ -3,6 +3,7 @@ import { X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface FilterModalProps {
   isOpen: boolean;
@@ -82,107 +83,118 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto">
-            {/* Breed Size Selection */}
-            <div className="px-4 py-4 border-b border-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Dog size you want to meet</p>
-                  <p className="font-medium">
-                    {selectedBreedSizes.length > 0 ? selectedBreedSizes.join(', ') : 'Any size'}
-                  </p>
+            <Tabs defaultValue="basic" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mx-4 mt-4">
+                <TabsTrigger value="basic">Basic filters</TabsTrigger>
+                <TabsTrigger value="advanced">Advanced filters</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="basic" className="mt-0">
+                {/* Breed Size Selection */}
+                <div className="px-4 py-4 border-b border-border">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-1">Dog size you want to meet</p>
+                      <p className="font-medium">
+                        {selectedBreedSizes.length > 0 ? selectedBreedSizes.join(', ') : 'Any size'}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                  </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
-              </div>
-            </div>
 
-            {/* Age Range */}
-            <div className="px-4 py-6 border-b border-border">
-              <div className="mb-4">
-                <p className="text-sm text-muted-foreground mb-1">Age</p>
-                <p className="font-medium">
-                  Between {getAgeLabel(ageRange[0])} and {getAgeLabel(ageRange[1])}
-                </p>
-              </div>
-              <div className="px-2">
-                <Slider
-                  value={ageRange}
-                  onValueChange={(value) => setAgeRange(value as [number, number])}
-                  max={15}
-                  min={0}
-                  step={1}
-                  className="w-full"
-                />
-              </div>
-              <div className="flex justify-between text-xs text-muted-foreground mt-2 px-2">
-                <span>Puppy</span>
-                <span>15+ years</span>
-              </div>
-            </div>
-
-            {/* Distance */}
-            <div className="px-4 py-6 border-b border-border">
-              <div className="mb-4">
-                <p className="text-sm text-muted-foreground mb-1">Distance</p>
-                <p className="font-medium">Up to {distance[0]} miles away</p>
-              </div>
-              <div className="px-2">
-                <Slider
-                  value={distance}
-                  onValueChange={(value) => setDistance(value)}
-                  max={50}
-                  min={1}
-                  step={1}
-                  className="w-full"
-                />
-              </div>
-              <div className="flex justify-between text-xs text-muted-foreground mt-2 px-2">
-                <span>1 mile</span>
-                <span>50+ miles</span>
-              </div>
-            </div>
-
-            {/* Verification Toggle */}
-            <div className="px-4 py-4 border-b border-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium mb-1">Verified profiles only</p>
-                  <p className="text-sm text-muted-foreground">
-                    See people 2 years within your age if you set
-                  </p>
+                {/* Age Range */}
+                <div className="px-4 py-6 border-b border-border">
+                  <div className="mb-4">
+                    <p className="text-sm text-muted-foreground mb-1">Age</p>
+                    <p className="font-medium">
+                      Between {getAgeLabel(ageRange[0])} and {getAgeLabel(ageRange[1])}
+                    </p>
+                  </div>
+                  <div className="px-2">
+                    <Slider
+                      value={ageRange}
+                      onValueChange={(value) => setAgeRange(value as [number, number])}
+                      max={15}
+                      min={0}
+                      step={1}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground mt-2 px-2">
+                    <span>Puppy</span>
+                    <span>15+ years</span>
+                  </div>
                 </div>
-                <Switch
-                  checked={verifiedOnly}
-                  onCheckedChange={setVerifiedOnly}
-                />
-              </div>
-            </div>
 
-            {/* Socialization Toggle */}
-            <div className="px-4 py-4 border-b border-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium mb-1">Socialized with other dogs</p>
-                  <p className="text-sm text-muted-foreground">What's this?</p>
+                {/* Distance */}
+                <div className="px-4 py-6 border-b border-border">
+                  <div className="mb-4">
+                    <p className="text-sm text-muted-foreground mb-1">Distance</p>
+                    <p className="font-medium">Up to {distance[0]} miles away</p>
+                  </div>
+                  <div className="px-2">
+                    <Slider
+                      value={distance}
+                      onValueChange={(value) => setDistance(value)}
+                      max={50}
+                      min={1}
+                      step={1}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground mt-2 px-2">
+                    <span>1 mile</span>
+                    <span>50+ miles</span>
+                  </div>
                 </div>
-                <Switch
-                  checked={socializedDogs}
-                  onCheckedChange={setSocializedDogs}
-                />
-              </div>
-            </div>
+              </TabsContent>
 
-            {/* Energy Level */}
-            <div className="px-4 py-4 border-b border-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">Energy level they prefer</p>
-                  <p className="font-medium">
-                    {selectedEnergyLevels.length > 0 ? selectedEnergyLevels.join(', ') : 'Any level'}
-                  </p>
+              <TabsContent value="advanced" className="mt-0">
+                {/* Verification Toggle */}
+                <div className="px-4 py-4 border-b border-border">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium mb-1">Verified profiles only</p>
+                      <p className="text-sm text-muted-foreground">
+                        See people 2 years within your age if you set
+                      </p>
+                    </div>
+                    <Switch
+                      checked={verifiedOnly}
+                      onCheckedChange={setVerifiedOnly}
+                    />
+                  </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
-              </div>
-            </div>
+
+                {/* Socialization Toggle */}
+                <div className="px-4 py-4 border-b border-border">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium mb-1">Socialized with other dogs</p>
+                      <p className="text-sm text-muted-foreground">What's this?</p>
+                    </div>
+                    <Switch
+                      checked={socializedDogs}
+                      onCheckedChange={setSocializedDogs}
+                    />
+                  </div>
+                </div>
+
+                {/* Energy Level */}
+                <div className="px-4 py-4 border-b border-border">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-1">Energy level they prefer</p>
+                      <p className="font-medium">
+                        {selectedEnergyLevels.length > 0 ? selectedEnergyLevels.join(', ') : 'Any level'}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
 
           {/* Bottom Actions */}
