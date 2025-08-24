@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
 
 interface FilterModalProps {
   isOpen: boolean;
@@ -11,19 +13,22 @@ interface FilterModalProps {
 export interface FilterOptions {
   distance: number;
   breedSizes: string[];
-  ages: string[];
+  ageRange: [number, number];
   energyLevels: string[];
+  verifiedOnly: boolean;
+  socializedDogs: boolean;
 }
 
 const breedSizeOptions = ['Small', 'Medium', 'Large', 'All Sizes'];
-const ageOptions = ['Puppy (< 1 year)', 'Young (1-3 years)', 'Adult (4-8 years)', 'Senior (9+ years)'];
 const energyLevelOptions = ['Low', 'Medium', 'High', 'Any'];
 
 export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProps) => {
-  const [distance, setDistance] = useState(15);
+  const [distance, setDistance] = useState([15]);
   const [selectedBreedSizes, setSelectedBreedSizes] = useState<string[]>(['Medium']);
-  const [selectedAges, setSelectedAges] = useState<string[]>(['Puppy (< 1 year)']);
+  const [ageRange, setAgeRange] = useState<[number, number]>([0, 15]);
   const [selectedEnergyLevels, setSelectedEnergyLevels] = useState<string[]>(['High']);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [socializedDogs, setSocializedDogs] = useState(true);
 
   const toggleSelection = (item: string, selectedItems: string[], setSelectedItems: (items: string[]) => void) => {
     if (selectedItems.includes(item)) {
@@ -35,114 +40,161 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
 
   const handleApply = () => {
     onApplyFilters({
-      distance,
+      distance: distance[0],
       breedSizes: selectedBreedSizes,
-      ages: selectedAges,
-      energyLevels: selectedEnergyLevels
+      ageRange,
+      energyLevels: selectedEnergyLevels,
+      verifiedOnly,
+      socializedDogs
     });
     onClose();
   };
 
   const handleReset = () => {
-    setDistance(15);
+    setDistance([15]);
     setSelectedBreedSizes([]);
-    setSelectedAges([]);
+    setAgeRange([0, 15]);
     setSelectedEnergyLevels([]);
+    setVerifiedOnly(false);
+    setSocializedDogs(true);
+  };
+
+  const getAgeLabel = (age: number) => {
+    if (age === 0) return 'Puppy';
+    if (age === 15) return '15+';
+    return `${age}`;
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50">
-      <div className="absolute bottom-0 left-0 right-0 bg-card rounded-t-2xl max-w-md mx-auto">
-        <div className="p-5">
-          <div className="flex justify-between items-center mb-5">
-            <h3 className="text-xl font-bold text-foreground">Filters</h3>
+    <div className="fixed inset-0 bg-black/50 z-50">
+      <div className="absolute top-0 left-0 right-0 bottom-0 bg-background max-w-md mx-auto">
+        <div className="flex flex-col h-full">
+          {/* Header */}
+          <div className="flex items-center justify-between p-4 border-b border-border">
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="w-5 h-5" />
             </Button>
+            <h3 className="text-lg font-semibold">Narrow your search</h3>
+            <div className="w-10" />
           </div>
-          
-          {/* Distance Filter */}
-          <div className="mb-6">
-            <h4 className="text-base font-semibold text-foreground mb-3">Distance</h4>
-            <input 
-              type="range" 
-              min="1" 
-              max="50" 
-              value={distance}
-              onChange={(e) => setDistance(parseInt(e.target.value))}
-              className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer"
-            />
-            <div className="flex justify-between text-xs text-muted-foreground mt-1">
-              <span>1 mile</span>
-              <span>{distance} miles</span>
-              <span>50 miles</span>
+
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto">
+            {/* Breed Size Selection */}
+            <div className="px-4 py-4 border-b border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Dog size you want to meet</p>
+                  <p className="font-medium">
+                    {selectedBreedSizes.length > 0 ? selectedBreedSizes.join(', ') : 'Any size'}
+                  </p>
+                </div>
+                <ChevronRight className="w-5 h-5 text-muted-foreground" />
+              </div>
+            </div>
+
+            {/* Age Range */}
+            <div className="px-4 py-6 border-b border-border">
+              <div className="mb-4">
+                <p className="text-sm text-muted-foreground mb-1">Age</p>
+                <p className="font-medium">
+                  Between {getAgeLabel(ageRange[0])} and {getAgeLabel(ageRange[1])}
+                </p>
+              </div>
+              <div className="px-2">
+                <Slider
+                  value={ageRange}
+                  onValueChange={(value) => setAgeRange(value as [number, number])}
+                  max={15}
+                  min={0}
+                  step={1}
+                  className="w-full"
+                />
+              </div>
+              <div className="flex justify-between text-xs text-muted-foreground mt-2 px-2">
+                <span>Puppy</span>
+                <span>15+ years</span>
+              </div>
+            </div>
+
+            {/* Distance */}
+            <div className="px-4 py-6 border-b border-border">
+              <div className="mb-4">
+                <p className="text-sm text-muted-foreground mb-1">Distance</p>
+                <p className="font-medium">Up to {distance[0]} miles away</p>
+              </div>
+              <div className="px-2">
+                <Slider
+                  value={distance}
+                  onValueChange={(value) => setDistance(value)}
+                  max={50}
+                  min={1}
+                  step={1}
+                  className="w-full"
+                />
+              </div>
+              <div className="flex justify-between text-xs text-muted-foreground mt-2 px-2">
+                <span>1 mile</span>
+                <span>50+ miles</span>
+              </div>
+            </div>
+
+            {/* Verification Toggle */}
+            <div className="px-4 py-4 border-b border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium mb-1">Verified profiles only</p>
+                  <p className="text-sm text-muted-foreground">
+                    See people 2 years within your age if you set
+                  </p>
+                </div>
+                <Switch
+                  checked={verifiedOnly}
+                  onCheckedChange={setVerifiedOnly}
+                />
+              </div>
+            </div>
+
+            {/* Socialization Toggle */}
+            <div className="px-4 py-4 border-b border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium mb-1">Socialized with other dogs</p>
+                  <p className="text-sm text-muted-foreground">What's this?</p>
+                </div>
+                <Switch
+                  checked={socializedDogs}
+                  onCheckedChange={setSocializedDogs}
+                />
+              </div>
+            </div>
+
+            {/* Energy Level */}
+            <div className="px-4 py-4 border-b border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Energy level they prefer</p>
+                  <p className="font-medium">
+                    {selectedEnergyLevels.length > 0 ? selectedEnergyLevels.join(', ') : 'Any level'}
+                  </p>
+                </div>
+                <ChevronRight className="w-5 h-5 text-muted-foreground" />
+              </div>
             </div>
           </div>
-          
-          {/* Breed Size Filter */}
-          <div className="mb-6">
-            <h4 className="text-base font-semibold text-foreground mb-3">Breed Size</h4>
-            <div className="flex flex-wrap gap-2">
-              {breedSizeOptions.map((size) => (
-                <Button
-                  key={size}
-                  variant={selectedBreedSizes.includes(size) ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => toggleSelection(size, selectedBreedSizes, setSelectedBreedSizes)}
-                  className="text-sm"
-                >
-                  {size}
-                </Button>
-              ))}
+
+          {/* Bottom Actions */}
+          <div className="p-4 border-t border-border bg-background">
+            <div className="flex space-x-3">
+              <Button variant="outline" onClick={handleReset} className="flex-1">
+                Clear All
+              </Button>
+              <Button onClick={handleApply} className="flex-1">
+                Show Results
+              </Button>
             </div>
-          </div>
-          
-          {/* Age Filter */}
-          <div className="mb-6">
-            <h4 className="text-base font-semibold text-foreground mb-3">Age</h4>
-            <div className="flex flex-wrap gap-2">
-              {ageOptions.map((age) => (
-                <Button
-                  key={age}
-                  variant={selectedAges.includes(age) ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => toggleSelection(age, selectedAges, setSelectedAges)}
-                  className="text-sm"
-                >
-                  {age}
-                </Button>
-              ))}
-            </div>
-          </div>
-          
-          {/* Energy Level Filter */}
-          <div className="mb-6">
-            <h4 className="text-base font-semibold text-foreground mb-3">Energy Level</h4>
-            <div className="flex flex-wrap gap-2">
-              {energyLevelOptions.map((level) => (
-                <Button
-                  key={level}
-                  variant={selectedEnergyLevels.includes(level) ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => toggleSelection(level, selectedEnergyLevels, setSelectedEnergyLevels)}
-                  className="text-sm"
-                >
-                  {level}
-                </Button>
-              ))}
-            </div>
-          </div>
-          
-          {/* Action Buttons */}
-          <div className="flex space-x-3">
-            <Button variant="outline" onClick={handleReset} className="flex-1">
-              Reset All
-            </Button>
-            <Button onClick={handleApply} className="flex-1 bg-primary hover:bg-primary/90">
-              Apply Filters
-            </Button>
           </div>
         </div>
       </div>

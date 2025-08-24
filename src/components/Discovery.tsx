@@ -82,9 +82,18 @@ export const Discovery = () => {
   };
 
   const handleApplyFilters = (filters: FilterOptions) => {
+    const filterDescription = [
+      `Distance: ${filters.distance} miles`,
+      filters.breedSizes.length > 0 ? `Size: ${filters.breedSizes.join(', ')}` : null,
+      `Age: ${filters.ageRange[0]}-${filters.ageRange[1]} years`,
+      filters.energyLevels.length > 0 ? `Energy: ${filters.energyLevels.join(', ')}` : null,
+      filters.verifiedOnly ? 'Verified only' : null,
+      filters.socializedDogs ? 'Socialized dogs' : null
+    ].filter(Boolean).join(' • ');
+
     toast({
       title: "Filters Applied",
-      description: "Finding pups that match your preferences!",
+      description: filterDescription || "Finding pups that match your preferences!",
     });
     // Here you would apply the actual filtering logic
   };
