@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ChevronRight, Bed, Zap, Star, Users } from "lucide-react";
+import { X, ChevronRight, Bed, Zap, Star, Users, Trophy, Heart, Shield, TreePine, Mountain, Home, Syringe, Cpu, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
@@ -18,11 +18,24 @@ export interface FilterOptions {
   energyLevels: string[];
   verifiedOnly: boolean;
   socializedDogs: boolean;
+  selectedBreeds: string[];
+  personalityTraits: string[];
+  trainingLevel: string;
+  favoriteActivities: string[];
+  isVaccinated: boolean;
+  isSpayedNeutered: boolean;
+  isMicrochipped: boolean;
+  specialNeeds: string[];
 }
 
 const breedSizeOptions = ['Small (Under 25 lbs)', 'Medium (25-60 lbs)', 'Large (60+ lbs)', 'All Sizes'];
 const ageOptions = ['Puppy (< 1 year)', 'Young (1-3 years)', 'Adult (4-8 years)', 'Senior (9+ years)'];
 const energyLevelOptions = ['Low', 'Medium', 'High', 'Any'];
+const popularBreeds = ['🐕 Golden Retriever', '🐕‍🦺 Labrador', '🐺 German Shepherd', '🐕 Beagle', '🐩 Poodle', '🐕 Border Collie'];
+const personalityTraits = ['🐕 Dog Social', '👶 Kid Friendly', '🏊‍♂️ Water Lover', '🥎 Fetch Expert', '🧸 Gentle Giant', '🎾 Ball Obsessed', '🏃‍♂️ Adventure Buddy', '🛋️ Couch Potato'];
+const trainingLevels = ['Obedience Champion', 'Work in Progress', 'Puppy School Dropout'];
+const activities = ['Park Adventures', 'Beach Days', 'Hiking Trails', 'Indoor Playtime'];
+const specialNeedsOptions = ['🦴 Senior Dogs Welcome', '🐕‍🦺 Rescue Dogs', '♿ Special Needs OK', '🏠 Indoor Dogs Only'];
 
 export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProps) => {
   const [distance, setDistance] = useState([15]);
@@ -31,6 +44,14 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
   const [selectedEnergyLevels, setSelectedEnergyLevels] = useState<string[]>(['High']);
   const [verifiedOnly, setVerifiedOnly] = useState(true);
   const [socializedDogs, setSocializedDogs] = useState(true);
+  const [selectedBreeds, setSelectedBreeds] = useState<string[]>(['🐕 Golden Retriever', '🐕 Beagle']);
+  const [selectedPersonalityTraits, setSelectedPersonalityTraits] = useState<string[]>(['🐕 Dog Social', '🏊‍♂️ Water Lover', '🎾 Ball Obsessed']);
+  const [selectedTrainingLevel, setSelectedTrainingLevel] = useState('Work in Progress');
+  const [selectedActivities, setSelectedActivities] = useState<string[]>(['Park Adventures', 'Indoor Playtime']);
+  const [isVaccinated, setIsVaccinated] = useState(true);
+  const [isSpayedNeutered, setIsSpayedNeutered] = useState(false);
+  const [isMicrochipped, setIsMicrochipped] = useState(true);
+  const [selectedSpecialNeeds, setSelectedSpecialNeeds] = useState<string[]>([]);
 
   const toggleSelection = (item: string, selectedItems: string[], setSelectedItems: (items: string[]) => void) => {
     if (selectedItems.includes(item)) {
@@ -47,7 +68,15 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
       ageGroups: selectedAgeGroups,
       energyLevels: selectedEnergyLevels,
       verifiedOnly,
-      socializedDogs
+      socializedDogs,
+      selectedBreeds,
+      personalityTraits: selectedPersonalityTraits,
+      trainingLevel: selectedTrainingLevel,
+      favoriteActivities: selectedActivities,
+      isVaccinated,
+      isSpayedNeutered,
+      isMicrochipped,
+      specialNeeds: selectedSpecialNeeds
     });
     onClose();
   };
@@ -59,6 +88,14 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
     setSelectedEnergyLevels([]);
     setVerifiedOnly(false);
     setSocializedDogs(true);
+    setSelectedBreeds([]);
+    setSelectedPersonalityTraits([]);
+    setSelectedTrainingLevel('');
+    setSelectedActivities([]);
+    setIsVaccinated(false);
+    setIsSpayedNeutered(false);
+    setIsMicrochipped(false);
+    setSelectedSpecialNeeds([]);
   };
 
   if (!isOpen) return null;
@@ -190,46 +227,205 @@ export const FilterModal = ({ isOpen, onClose, onApplyFilters }: FilterModalProp
               </TabsContent>
 
               <TabsContent value="advanced" className="mt-0">
-                {/* Verification Toggle */}
-                <div className="px-4 py-4 border-b border-border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium mb-1">Verified profiles only</p>
-                      <p className="text-sm text-muted-foreground">
-                        See people 2 years within your age if you set
-                      </p>
+                <div className="px-4 py-6 space-y-8 pb-24">
+                  {/* Popular Breeds */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Star className="w-5 h-5 text-primary" />
+                      <h3 className="text-lg font-bold text-foreground">Popular Breeds</h3>
                     </div>
-                    <Switch
-                      checked={verifiedOnly}
-                      onCheckedChange={setVerifiedOnly}
-                    />
+                    <div className="flex flex-wrap gap-2">
+                      {popularBreeds.map((breed) => (
+                        <button
+                          key={breed}
+                          onClick={() => toggleSelection(breed, selectedBreeds, setSelectedBreeds)}
+                          className={`px-4 py-2 rounded-full text-sm font-semibold transition-all transform hover:scale-105 ${
+                            selectedBreeds.includes(breed)
+                              ? 'bg-gradient-to-r from-primary to-pink-500 text-primary-foreground shadow-md'
+                              : 'border-2 border-border bg-background text-foreground hover:border-primary'
+                          }`}
+                        >
+                          {breed}
+                        </button>
+                      ))}
+                    </div>
+                    <button className="text-primary text-sm font-semibold flex items-center space-x-1">
+                      <span>See all breeds</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </button>
                   </div>
-                </div>
 
-                {/* Socialization Toggle */}
-                <div className="px-4 py-4 border-b border-border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium mb-1">Socialized with other dogs</p>
-                      <p className="text-sm text-muted-foreground">What's this?</p>
+                  {/* Personality Traits */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Heart className="w-5 h-5 text-secondary" />
+                      <h3 className="text-lg font-bold text-foreground">Personality Traits</h3>
                     </div>
-                    <Switch
-                      checked={socializedDogs}
-                      onCheckedChange={setSocializedDogs}
-                    />
+                    <div className="flex flex-wrap gap-2">
+                      {personalityTraits.map((trait) => (
+                        <button
+                          key={trait}
+                          onClick={() => toggleSelection(trait, selectedPersonalityTraits, setSelectedPersonalityTraits)}
+                          className={`px-4 py-2 rounded-full text-sm font-semibold transition-all transform hover:scale-105 ${
+                            selectedPersonalityTraits.includes(trait)
+                              ? 'bg-gradient-to-r from-secondary to-cyan-400 text-primary-foreground shadow-md'
+                              : 'border-2 border-border bg-background text-foreground hover:border-secondary'
+                          }`}
+                        >
+                          {trait}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                {/* Energy Level */}
-                <div className="px-4 py-4 border-b border-border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-muted-foreground mb-1">Energy level they prefer</p>
-                      <p className="font-medium">
-                        {selectedEnergyLevels.length > 0 ? selectedEnergyLevels.join(', ') : 'Any level'}
-                      </p>
+                  {/* Training Level */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <GraduationCap className="w-5 h-5 text-green-500" />
+                      <h3 className="text-lg font-bold text-foreground">Training Level</h3>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                    <div className="space-y-3">
+                      {trainingLevels.map((level, index) => (
+                        <button
+                          key={level}
+                          onClick={() => setSelectedTrainingLevel(level)}
+                          className={`w-full py-4 px-4 rounded-2xl text-sm font-medium text-left transition-all hover:shadow-md border-2 ${
+                            selectedTrainingLevel === level
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-border bg-background text-foreground hover:border-green-400'
+                          }`}
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                              selectedTrainingLevel === level 
+                                ? 'bg-white bg-opacity-20' 
+                                : index === 0 ? 'bg-green-100' : index === 1 ? 'bg-blue-100' : 'bg-orange-100'
+                            }`}>
+                              {index === 0 && <Trophy className={`w-5 h-5 ${selectedTrainingLevel === level ? 'text-white' : 'text-green-600'}`} />}
+                              {index === 1 && <Users className={`w-5 h-5 ${selectedTrainingLevel === level ? 'text-white' : 'text-blue-600'}`} />}
+                              {index === 2 && <Heart className={`w-5 h-5 ${selectedTrainingLevel === level ? 'text-white' : 'text-orange-600'}`} />}
+                            </div>
+                            <div>
+                              <div className="font-semibold">{level}</div>
+                              <div className={`text-xs ${selectedTrainingLevel === level ? 'opacity-90' : 'text-muted-foreground'}`}>
+                                {index === 0 && 'Knows all the tricks!'}
+                                {index === 1 && 'Learning every day'}
+                                {index === 2 && 'But full of potential!'}
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Favorite Activities */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Zap className="w-5 h-5 text-accent" />
+                      <h3 className="text-lg font-bold text-foreground">Favorite Activities</h3>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {activities.map((activity, index) => (
+                        <button
+                          key={activity}
+                          onClick={() => toggleSelection(activity, selectedActivities, setSelectedActivities)}
+                          className={`py-4 px-3 rounded-2xl text-sm font-semibold transition-all transform hover:scale-105 shadow-lg ${
+                            selectedActivities.includes(activity)
+                              ? 'bg-gradient-to-r from-accent to-yellow-400 text-foreground'
+                              : 'border-2 border-border bg-background text-foreground hover:shadow-md'
+                          }`}
+                        >
+                          <div className="text-2xl mb-2">
+                            {index === 0 && <TreePine />}
+                            {index === 1 && '🌊'}
+                            {index === 2 && <Mountain />}
+                            {index === 3 && <Home />}
+                          </div>
+                          {activity}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Health & Safety */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Shield className="w-5 h-5 text-red-500" />
+                      <h3 className="text-lg font-bold text-foreground">Health & Safety</h3>
+                    </div>
+                    <div className="bg-muted rounded-2xl p-4 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <Syringe className="w-4 h-4 text-green-600" />
+                          </div>
+                          <div>
+                            <div className="font-semibold text-foreground">Fully Vaccinated</div>
+                            <div className="text-xs text-muted-foreground">Up-to-date shots</div>
+                          </div>
+                        </div>
+                        <Switch
+                          checked={isVaccinated}
+                          onCheckedChange={setIsVaccinated}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <Heart className="w-4 h-4 text-blue-600" />
+                          </div>
+                          <div>
+                            <div className="font-semibold text-foreground">Spayed/Neutered</div>
+                            <div className="text-xs text-muted-foreground">Responsible ownership</div>
+                          </div>
+                        </div>
+                        <Switch
+                          checked={isSpayedNeutered}
+                          onCheckedChange={setIsSpayedNeutered}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                            <Cpu className="w-4 h-4 text-purple-600" />
+                          </div>
+                          <div>
+                            <div className="font-semibold text-foreground">Microchipped</div>
+                            <div className="text-xs text-muted-foreground">Extra safety measure</div>
+                          </div>
+                        </div>
+                        <Switch
+                          checked={isMicrochipped}
+                          onCheckedChange={setIsMicrochipped}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Special Considerations */}
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Heart className="w-5 h-5 text-pink-500" />
+                      <h3 className="text-lg font-bold text-foreground">Special Considerations</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {specialNeedsOptions.map((option) => (
+                        <button
+                          key={option}
+                          onClick={() => toggleSelection(option, selectedSpecialNeeds, setSelectedSpecialNeeds)}
+                          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                            selectedSpecialNeeds.includes(option)
+                              ? 'border-2 border-pink-400 bg-pink-400 text-white'
+                              : 'border-2 border-border bg-background text-foreground hover:border-pink-400'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </TabsContent>
