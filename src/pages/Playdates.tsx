@@ -293,25 +293,7 @@ const Playdates = () => {
         )}
       </main>
 
-      <BottomNavigation 
-        activeTab="playdates" 
-        onTabChange={(tab) => {
-          switch (tab) {
-            case 'discover':
-              navigate('/discover');
-              break;
-            case 'matches':
-              navigate('/matches');
-              break;
-            case 'playdates':
-              // Already on playdates page
-              break;
-            case 'profile':
-              navigate('/profile');
-              break;
-          }
-        }}
-      />
+      <BottomNavigation />
     </div>
   );
 };

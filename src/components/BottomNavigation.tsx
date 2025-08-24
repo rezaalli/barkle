@@ -1,28 +1,42 @@
 import { Heart, MessageCircle, Calendar, User } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
 
 interface BottomNavigationProps {
-  activeTab: string;
-  onTabChange: (tab: string) => void;
+  activeTab?: string;
 }
 
 const navItems = [
-  { id: 'discover', label: 'Discover', icon: Heart },
-  { id: 'matches', label: 'Matches', icon: MessageCircle },
-  { id: 'playdates', label: 'Playdates', icon: Calendar },
-  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'discover', label: 'Discover', icon: Heart, path: '/discover' },
+  { id: 'matches', label: 'Matches', icon: MessageCircle, path: '/matches' },
+  { id: 'playdates', label: 'Playdates', icon: Calendar, path: '/playdates' },
+  { id: 'profile', label: 'Profile', icon: User, path: '/profile' },
 ];
 
-export const BottomNavigation = ({ activeTab, onTabChange }: BottomNavigationProps) => {
+export const BottomNavigation = ({ activeTab }: BottomNavigationProps) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  
+  // Determine active tab from current route if not explicitly provided
+  const currentActiveTab = activeTab || (() => {
+    const currentPath = location.pathname;
+    const foundItem = navItems.find(item => item.path === currentPath);
+    return foundItem?.id || 'discover';
+  })();
+
+  const handleTabClick = (tab: string, path: string) => {
+    navigate(path);
+  };
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-card border-t border-border px-2 py-2 flex justify-around">
       {navItems.map((item) => {
         const Icon = item.icon;
-        const isActive = activeTab === item.id;
+        const isActive = currentActiveTab === item.id;
         
         return (
           <button
             key={item.id}
-            onClick={() => onTabChange(item.id)}
+            onClick={() => handleTabClick(item.id, item.path)}
             className={`flex flex-col items-center px-3 py-1 cursor-pointer transition-colors ${
               isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
             }`}

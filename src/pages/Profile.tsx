@@ -12,31 +12,12 @@ import buddyAvatar from "@/assets/buddy-avatar.jpg";
 
 export default function Profile() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('profile');
   const [safetyCheckins, setSafetyCheckins] = useState(true);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [checkinModalOpen, setCheckinModalOpen] = useState(false);
 
   const handleBack = () => {
     navigate(-1);
-  };
-
-  const handleTabChange = (tab: string) => {
-    setActiveTab(tab);
-    switch(tab) {
-      case 'discover':
-        navigate('/discover');
-        break;
-      case 'matches':
-        navigate('/matches');
-        break;
-      case 'playdates':
-        navigate('/playdates');
-        break;
-      case 'profile':
-        navigate('/profile');
-        break;
-    }
   };
 
   const MenuButton = ({ icon: Icon, title, subtitle, badge, onClick, variant = "default" }: {
@@ -313,7 +294,7 @@ export default function Profile() {
         </div>
       </main>
 
-      <BottomNavigation activeTab={activeTab} onTabChange={handleTabChange} />
+      <BottomNavigation />
 
       {/* Safety Check-in Modal */}
       <Dialog open={checkinModalOpen} onOpenChange={setCheckinModalOpen}>

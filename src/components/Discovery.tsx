@@ -21,7 +21,6 @@ export const Discovery = () => {
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [matchedDog, setMatchedDog] = useState<DogProfile | null>(null);
   const [swipeDirection, setSwipeDirection] = useState<string>('');
-  const [activeTab, setActiveTab] = useState('discover');
   const [messageCount] = useState(3);
   const currentDog = dogs[currentDogIndex];
   const nextDog = dogs[currentDogIndex + 1];
@@ -143,7 +142,7 @@ export const Discovery = () => {
         </div>
       </main>
 
-      <BottomNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+      <BottomNavigation />
 
       <FilterModal isOpen={showFilterModal} onClose={() => setShowFilterModal(false)} onApplyFilters={handleApplyFilters} />
 

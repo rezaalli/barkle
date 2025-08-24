@@ -22,7 +22,8 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
+          <Route path="/" element={<Discovery />} />
+          <Route path="/profile-setup" element={<Index />} />
           <Route path="/verification" element={<OwnerVerification />} />
           <Route path="/health-verification" element={<PetHealthVerification />} />
           <Route path="/discover" element={<Discovery />} />

@@ -138,11 +138,7 @@ export const Matches = () => {
         )}
       </main>
 
-      <BottomNavigation activeTab="matches" onTabChange={(tab) => {
-        if (tab === 'discover') navigate('/discover');
-        if (tab === 'playdates') toast({ title: "Coming Soon!", description: "Playdate management is coming soon." });
-        if (tab === 'profile') toast({ title: "Coming Soon!", description: "Profile management is coming soon." });
-      }} />
+      <BottomNavigation />
     </div>
   );
 };
