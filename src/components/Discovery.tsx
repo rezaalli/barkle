@@ -10,22 +10,6 @@ import { mockDogs } from "@/data/mockDogs";
 import { DogProfile, SwipeAction } from "@/types/dog";
 import { useToast } from "@/hooks/use-toast";
 import buddyAvatar from "@/assets/buddy-avatar.jpg";
-const filterChips = [{
-  id: 'all',
-  label: 'All'
-}, {
-  id: 'nearby',
-  label: '< 5 miles'
-}, {
-  id: 'small',
-  label: 'Small Breeds'
-}, {
-  id: 'puppies',
-  label: 'Puppies'
-}, {
-  id: 'high-energy',
-  label: 'High Energy'
-}];
 export const Discovery = () => {
   const {
     toast
@@ -36,7 +20,6 @@ export const Discovery = () => {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [matchedDog, setMatchedDog] = useState<DogProfile | null>(null);
-  const [activeFilters, setActiveFilters] = useState<string[]>(['all']);
   const [swipeDirection, setSwipeDirection] = useState<string>('');
   const [activeTab, setActiveTab] = useState('discover');
   const [messageCount] = useState(3);
@@ -70,21 +53,6 @@ export const Discovery = () => {
       setSwipeDirection('');
       setCurrentDogIndex(prev => prev + 1);
     }, 300);
-  };
-  const handleFilterChipToggle = (chipId: string) => {
-    if (chipId === 'all') {
-      setActiveFilters(['all']);
-    } else {
-      setActiveFilters(prev => {
-        const newFilters = prev.filter(f => f !== 'all');
-        if (newFilters.includes(chipId)) {
-          const filtered = newFilters.filter(f => f !== chipId);
-          return filtered.length === 0 ? ['all'] : filtered;
-        } else {
-          return [...newFilters, chipId];
-        }
-      });
-    }
   };
   const handleApplyFilters = (filters: FilterOptions) => {
     toast({
@@ -151,17 +119,6 @@ export const Discovery = () => {
         </div>
       </div>
 
-      {/* Filter Chips */}
-      <div className="bg-card px-4 py-2 border-b border-border overflow-x-auto">
-        <div className="flex space-x-2">
-          {filterChips.map(chip => {
-          const isActive = activeFilters.includes(chip.id);
-          return <Button key={chip.id} variant={isActive ? "default" : "outline"} size="sm" onClick={() => handleFilterChipToggle(chip.id)} className="whitespace-nowrap">
-                {chip.label}
-              </Button>;
-        })}
-        </div>
-      </div>
 
       {/* Main Swipe Area */}
       <main className="relative h-[calc(100vh-220px)] overflow-hidden">
