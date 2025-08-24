@@ -111,13 +111,6 @@ export const Discovery = () => {
         </div>
       </header>
 
-      {/* Mode Info */}
-      <div className="bg-card px-4 py-3 border-b border-border">
-        <div className="text-center">
-          <h2 className="text-lg font-bold text-foreground">Find Playmates</h2>
-          <p className="text-sm text-muted-foreground">Discover new friends for your pup</p>
-        </div>
-      </div>
 
 
       {/* Main Swipe Area */}
