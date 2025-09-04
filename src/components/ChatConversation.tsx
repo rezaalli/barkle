@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ChatHeader } from "./ChatHeader";
 import { SafetyBanner } from "./SafetyBanner";
 import { MessageBubble } from "./MessageBubble";
@@ -8,101 +8,88 @@ import { QuickResponses } from "./QuickResponses";
 import { MessageInput } from "./MessageInput";
 import { PlaydateModal, PlaydateProposal } from "./PlaydateModal";
 import { LocationsModal } from "./LocationsModal";
-import { useToast } from "@/hooks/use-toast";
-import maxProfile from "@/assets/max-profile.jpg";
-import { Message } from "@/types/message";
-
-const mockMessages: Message[] = [
-  {
-    id: '1',
-    senderId: 'max-001',
-    receiverId: 'buddy-001',
-    content: "Woof! I'm Max! So excited we matched! My human says I need more doggy friends who can keep up with my energy!",
-    timestamp: new Date(Date.now() - 1000 * 60 * 15), // 15 minutes ago
-    isRead: true,
-    type: 'text'
-  },
-  {
-    id: '2',
-    senderId: 'buddy-001',
-    receiverId: 'max-001',
-    content: "Hey Max! Buddy here! I love making new friends. I'm always up for a good game of fetch or tug-of-war!",
-    timestamp: new Date(Date.now() - 1000 * 60 * 10), // 10 minutes ago
-    isRead: true,
-    type: 'text'
-  },
-  {
-    id: '3',
-    senderId: 'max-001',
-    receiverId: 'buddy-001',
-    content: "That sounds pawsome! Would you like to meet up for a playdate sometime this week? My human knows some great dog parks!",
-    timestamp: new Date(Date.now() - 1000 * 60 * 5), // 5 minutes ago
-    isRead: true,
-    type: 'text'
-  }
-];
+import { useAuth } from "@/contexts/AuthContext";
+import { useMessages } from "@/hooks/useMessages";
+import { useMatchesWithProfiles } from "@/hooks/useMatchesWithProfiles";
+import { useDogs } from "@/hooks/useDogs";
+import { usePlaydates } from "@/hooks/usePlaydates";
+import { toast } from "sonner";
 
 export const ChatConversation = () => {
+  const { matchId } = useParams<{ matchId: string }>();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [messages, setMessages] = useState<Message[]>(mockMessages);
-  const [showTyping, setShowTyping] = useState(true);
+  const { dogs: userDogs } = useDogs();
+  const { matches } = useMatchesWithProfiles();
+  const { messages, loading: messagesLoading, sendMessage } = useMessages(matchId);
+  const { createPlaydate } = usePlaydates();
+  const [showTyping, setShowTyping] = useState(false);
   const [showPlaydateModal, setShowPlaydateModal] = useState(false);
   const [showLocationsModal, setShowLocationsModal] = useState(false);
 
-  // Simulate typing indicator
+  // Find the current match
+  const currentMatch = matches.find(m => m.id === matchId);
+
+  // Redirect if not authenticated
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowTyping(false);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!user) {
+      navigate('/auth');
+    }
+  }, [user, navigate]);
 
-  const handleSendMessage = (content: string) => {
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      senderId: 'buddy-001',
-      receiverId: 'max-001',
+  // Redirect if match not found
+  useEffect(() => {
+    if (!messagesLoading && matchId && !currentMatch) {
+      toast.error('Match not found');
+      navigate('/matches');
+    }
+  }, [matchId, currentMatch, messagesLoading, navigate]);
+
+  const handleSendMessage = async (content: string) => {
+    if (!matchId || !userDogs[0]) {
+      toast.error('Unable to send message');
+      return;
+    }
+
+    const { error } = await sendMessage(
+      matchId,
+      userDogs[0].id,
       content,
-      timestamp: new Date(),
-      isRead: false,
-      type: 'text'
-    };
+      'text'
+    );
 
-    setMessages(prev => [...prev, newMessage]);
-    
-    toast({
-      title: "Message sent!",
-      description: "Your message has been delivered to Max.",
-    });
-
-    // Simulate a response
-    setTimeout(() => {
-      const responses = [
-        "That sounds great! When works best for you?",
-        "I'd love that! My human is free this weekend.",
-        "Pawsome! I can't wait to meet you!"
-      ];
-      
-      const response: Message = {
-        id: (Date.now() + 1).toString(),
-        senderId: 'max-001',
-        receiverId: 'buddy-001',
-        content: responses[Math.floor(Math.random() * responses.length)],
-        timestamp: new Date(),
-        isRead: false,
-        type: 'text'
-      };
-      
-      setMessages(prev => [...prev, response]);
-    }, 2000);
+    if (error) {
+      toast.error('Failed to send message: ' + error);
+    }
   };
 
-  const handlePlaydateProposal = (proposal: PlaydateProposal) => {
-    toast({
-      title: "Playdate Proposed! 🐕",
-      description: "Your playdate invitation has been sent to Max!",
-    });
+  const handlePlaydateProposal = async (proposal: PlaydateProposal) => {
+    if (!matchId || !userDogs[0]) {
+      toast.error('Unable to create playdate');
+      return;
+    }
+
+    const scheduledDate = new Date(proposal.date);
+    scheduledDate.setHours(parseInt(proposal.time.split(':')[0]), parseInt(proposal.time.split(':')[1]));
+
+    const { error } = await createPlaydate(
+      matchId,
+      userDogs[0].id,
+      scheduledDate.toISOString(),
+      proposal.location,
+      undefined, // latitude - we'll add this later
+      undefined, // longitude - we'll add this later
+      proposal.notes || ''
+    );
+
+    if (error) {
+      toast.error('Failed to create playdate: ' + error);
+    } else {
+      toast.success("Playdate Proposed! 🐕", {
+        description: `Your playdate invitation has been sent to ${currentMatch?.matched_dog.name}!`
+      });
+      setShowPlaydateModal(false);
+    }
   };
 
   const handleShareLocation = (location: any) => {
@@ -117,31 +104,47 @@ export const ChatConversation = () => {
   };
 
   const handleSendTrick = () => {
-    const trickMessage = "🐕 *Buddy does a little spin and sits pretty* 🐾 Your turn!";
+    const trickMessage = `🐕 *${userDogs[0]?.name || 'Buddy'} does a little spin and sits pretty* 🐾 Your turn!`;
     handleSendMessage(trickMessage);
   };
 
   const handleSendImage = () => {
-    toast({
-      title: "Photo sharing coming soon!",
-      description: "You'll be able to share photos of your pup soon.",
+    toast.info("Photo sharing coming soon!", {
+      description: "You'll be able to share photos of your pup soon."
     });
   };
+
+  if (!user) {
+    return null;
+  }
+
+  if (messagesLoading || !currentMatch) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  const matchedDog = currentMatch.matched_dog;
 
   return (
     <div className="max-w-md mx-auto bg-background min-h-screen relative">
       <ChatHeader
-        dogName="Max"
-        dogPhoto={maxProfile}
-        isOnline={true}
-        onBack={() => navigate("/discover")}
+        dogName={matchedDog.name}
+        dogPhoto={matchedDog.photos[0]?.photo_url}
+        isOnline={false} // We'll implement this later
+        onBack={() => navigate("/matches")}
         onMoreOptions={() => {}}
       />
 
       <main className="pb-40 bg-muted/30">
         <SafetyBanner
-          matchDate="July 12"
-          dogName="Max"
+          matchDate={new Date(currentMatch.created_at).toLocaleDateString('en-US', { 
+            month: 'long', 
+            day: 'numeric' 
+          })}
+          dogName={matchedDog.name}
           onViewProfile={() => {}}
         />
 
@@ -149,30 +152,41 @@ export const ChatConversation = () => {
           {/* Date divider */}
           <div className="flex items-center justify-center my-4">
             <div className="h-px bg-border flex-grow" />
-            <span className="px-3 text-xs text-muted-foreground">Today</span>
+            <span className="px-3 text-xs text-muted-foreground">
+              {messages.length > 0 
+                ? new Date(messages[0].created_at).toLocaleDateString('en-US', { 
+                    weekday: 'long',
+                    month: 'long', 
+                    day: 'numeric' 
+                  })
+                : 'Today'
+              }
+            </span>
             <div className="h-px bg-border flex-grow" />
           </div>
 
           {/* Messages */}
           {messages.map((message, index) => {
-            const isFromUser = message.senderId === 'buddy-001';
-            const showAvatar = !isFromUser && (index === 0 || messages[index - 1]?.senderId !== message.senderId);
+            const isFromUser = userDogs.some(dog => dog.id === message.sender_dog_id);
+            const showAvatar = !isFromUser && (index === 0 || messages[index - 1]?.sender_dog_id !== message.sender_dog_id);
             
             return (
               <MessageBubble
                 key={message.id}
-                content={message.content}
+                content={message.content || ''}
                 isFromUser={isFromUser}
-                timestamp={message.timestamp}
-                senderPhoto={maxProfile}
+                timestamp={new Date(message.created_at)}
+                senderPhoto={matchedDog.photos[0]?.photo_url}
                 showAvatar={showAvatar}
+                messageType={message.message_type}
+                imageUrl={message.image_url}
               />
             );
           })}
 
           {/* Typing indicator */}
           <TypingIndicator
-            senderPhoto={maxProfile}
+            senderPhoto={matchedDog.photos[0]?.photo_url}
             isVisible={showTyping}
           />
         </div>

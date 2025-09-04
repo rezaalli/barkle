@@ -6,11 +6,13 @@ import { SwipeCardAdapter } from "./SwipeCardAdapter";
 import { FilterModal, FilterOptions } from "./FilterModal";
 import { MatchModal } from "./MatchModal";
 import { BottomNavigation } from "./BottomNavigation";
+import { PullToRefresh } from "./PullToRefresh";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDiscovery } from "@/hooks/useDiscovery";
 import { useSwipe } from "@/hooks/useMatches";
 import { useDogs } from "@/hooks/useDogs";
+import { useSwipeGestures } from "@/hooks/useSwipeGestures";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import buddyAvatar from "@/assets/buddy-avatar.jpg";
@@ -30,6 +32,15 @@ export const Discovery = () => {
   
   const currentDog = discoverableDogs[currentDogIndex];
   const nextDog = discoverableDogs[currentDogIndex + 1];
+
+  // Swipe gesture handlers
+  const { swipeState, swipeHandlers } = useSwipeGestures({
+    onSwipeLeft: () => handleSwipe('dislike'),
+    onSwipeRight: () => handleSwipe('like'),
+    onSwipeUp: () => handleSwipe('super_like'),
+    threshold: 75,
+    preventDefaultTouchmoveEvent: true,
+  });
 
   // Redirect to auth if not logged in
   useEffect(() => {
@@ -165,59 +176,112 @@ export const Discovery = () => {
       </div>
     );
   }
-  return <div className="max-w-md mx-auto bg-background min-h-screen relative">
-      {/* Header */}
-      <header className="px-4 py-3 bg-card border-b border-border flex items-center justify-between sticky top-0 z-10">
-        <div className="flex items-center">
-          <img src={buddyAvatar} alt="Your dog profile" className="w-10 h-10 rounded-full object-cover border-2 border-primary" />
-          <h1 className="text-xl font-bold text-foreground ml-2">Barkle</h1>
-        </div>
-        <div className="flex space-x-3">
-          <Button variant="ghost" size="icon" onClick={() => setShowFilterModal(true)} className="rounded-full">
-            <SlidersHorizontal className="w-5 h-5" />
-          </Button>
-          <Button variant="ghost" size="icon" className="rounded-full relative">
-            <MessageCircle className="w-5 h-5" />
-          </Button>
-        </div>
-      </header>
-
-
-
-      {/* Main Swipe Area */}
-      <main className="relative h-[calc(100vh-220px)] overflow-hidden">
-        {/* Current Card */}
-        <div className={`absolute inset-0 p-4 transition-transform duration-300 ease-out ${swipeDirection === 'left' ? 'transform translate-x-[-150%] rotate-[-15deg]' : swipeDirection === 'right' ? 'transform translate-x-[150%] rotate-[15deg]' : ''}`}>
-          <SwipeCardAdapter dog={currentDog} />
-        </div>
-        
-        {/* Next Card (Partially Visible) */}
-        {nextDog && (
-          <div className="absolute inset-0 p-4 scale-95 opacity-50 z-0">
-            <SwipeCardAdapter dog={nextDog} />
+  return (
+    <PullToRefresh onRefresh={refreshDogs}>
+      <div className="max-w-md mx-auto bg-background min-h-screen relative">
+        {/* Header */}
+        <header className="px-4 py-3 bg-card border-b border-border flex items-center justify-between sticky top-0 z-10">
+          <div className="flex items-center">
+            <img src={buddyAvatar} alt="Your dog profile" className="w-10 h-10 rounded-full object-cover border-2 border-primary" />
+            <h1 className="text-xl font-bold text-foreground ml-2">Barkle</h1>
           </div>
-        )}
-        
-        {/* Swipe Action Buttons */}
-        <div className="absolute bottom-8 left-0 right-0 flex justify-center space-x-6 z-10">
-          <Button size="icon" onClick={() => handleSwipe('dislike')} className="bg-card hover:bg-accent rounded-full w-14 h-14 border border-border shadow-lg">
-            <X className="text-red-500 text-2xl" />
-          </Button>
+          <div className="flex space-x-3">
+            <Button variant="ghost" size="icon" onClick={() => setShowFilterModal(true)} className="rounded-full">
+              <SlidersHorizontal className="w-5 h-5" />
+            </Button>
+            <Button variant="ghost" size="icon" className="rounded-full relative">
+              <MessageCircle className="w-5 h-5" />
+            </Button>
+          </div>
+        </header>
+
+        {/* Main Swipe Area */}
+        <main className="relative h-[calc(100vh-220px)] overflow-hidden">
+          {/* Current Card */}
+          <div 
+            className={`
+              absolute inset-0 p-4 transition-transform duration-300 ease-out select-none
+              ${swipeDirection === 'left' ? 'transform translate-x-[-150%] rotate-[-15deg]' : 
+                swipeDirection === 'right' ? 'transform translate-x-[150%] rotate-[15deg]' : 
+                swipeDirection === 'up' ? 'transform translate-y-[-150%] rotate-[5deg]' : ''}
+              ${swipeState.isDragging ? `transform translate-x-[${swipeState.deltaX}px] translate-y-[${swipeState.deltaY}px] rotate-[${swipeState.deltaX * 0.1}deg]` : ''}
+            `}
+            {...swipeHandlers}
+          >
+            <SwipeCardAdapter dog={currentDog} />
+            
+            {/* Swipe Feedback Overlays */}
+            {swipeState.isDragging && (
+              <>
+                {swipeState.deltaX > 50 && (
+                  <div className="absolute inset-0 bg-green-500/20 rounded-2xl flex items-center justify-center">
+                    <div className="bg-green-500 text-white rounded-full p-4">
+                      <Heart className="w-8 h-8" />
+                    </div>
+                  </div>
+                )}
+                {swipeState.deltaX < -50 && (
+                  <div className="absolute inset-0 bg-red-500/20 rounded-2xl flex items-center justify-center">
+                    <div className="bg-red-500 text-white rounded-full p-4">
+                      <X className="w-8 h-8" />
+                    </div>
+                  </div>
+                )}
+                {swipeState.deltaY < -50 && (
+                  <div className="absolute inset-0 bg-blue-500/20 rounded-2xl flex items-center justify-center">
+                    <div className="bg-blue-500 text-white rounded-full p-4">
+                      <Star className="w-8 h-8" />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
           
-          <Button size="icon" onClick={() => handleSwipe('like')} className="bg-card hover:bg-accent rounded-full w-16 h-16 border border-border shadow-lg">
-            <Heart className="text-primary text-3xl" />
-          </Button>
+          {/* Next Card (Partially Visible) */}
+          {nextDog && (
+            <div className="absolute inset-0 p-4 scale-95 opacity-50 z-0">
+              <SwipeCardAdapter dog={nextDog} />
+            </div>
+          )}
           
-          <Button size="icon" onClick={() => handleSwipe('super_like')} className="bg-card hover:bg-accent rounded-full w-14 h-14 border border-border shadow-lg">
-            <Star className="text-blue-500 text-2xl" />
-          </Button>
-        </div>
-      </main>
+          {/* Swipe Action Buttons */}
+          <div className="absolute bottom-8 left-0 right-0 flex justify-center space-x-6 z-10">
+            <Button 
+              size="icon" 
+              onClick={() => handleSwipe('dislike')} 
+              className="bg-card hover:bg-accent rounded-full w-14 h-14 border border-border shadow-lg touch-manipulation"
+              disabled={swipeLoading}
+            >
+              <X className="text-red-500 text-2xl" />
+            </Button>
+            
+            <Button 
+              size="icon" 
+              onClick={() => handleSwipe('like')} 
+              className="bg-card hover:bg-accent rounded-full w-16 h-16 border border-border shadow-lg touch-manipulation"
+              disabled={swipeLoading}
+            >
+              <Heart className="text-primary text-3xl" />
+            </Button>
+            
+            <Button 
+              size="icon" 
+              onClick={() => handleSwipe('super_like')} 
+              className="bg-card hover:bg-accent rounded-full w-14 h-14 border border-border shadow-lg touch-manipulation"
+              disabled={swipeLoading}
+            >
+              <Star className="text-blue-500 text-2xl" />
+            </Button>
+          </div>
+        </main>
 
-      <BottomNavigation />
+        <BottomNavigation />
 
-      <FilterModal isOpen={showFilterModal} onClose={() => setShowFilterModal(false)} onApplyFilters={handleApplyFilters} />
+        <FilterModal isOpen={showFilterModal} onClose={() => setShowFilterModal(false)} onApplyFilters={handleApplyFilters} />
 
-      <MatchModal isOpen={showMatchModal} matchedDog={matchedDog} onSendMessage={handleSendMessage} onKeepSwiping={handleKeepSwiping} />
-    </div>;
+        <MatchModal isOpen={showMatchModal} matchedDog={matchedDog} onSendMessage={handleSendMessage} onKeepSwiping={handleKeepSwiping} />
+      </div>
+    </PullToRefresh>
+  );
 };

@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useDogs } from "@/hooks/useDogs";
 import { toast } from "sonner";
-import { ProfileCreation } from "@/components/ProfileCreation";
+import { useDogs } from "@/hooks/useDogs";
 
 const Index = () => {
   const { user, signOut, loading: authLoading } = useAuth();
@@ -130,12 +130,12 @@ const Index = () => {
                   Manage your dog profiles and photos
                 </CardDescription>
               </div>
-              <Link to="/profile-setup">
-                <Button size="sm">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Dog
-                </Button>
-              </Link>
+            <Link to="/dog-editor">
+              <Button size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Dog
+              </Button>
+            </Link>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">

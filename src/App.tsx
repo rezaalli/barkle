@@ -15,6 +15,7 @@ import Playdates from "./pages/Playdates";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import { ProfileCreation } from "./components/ProfileCreation";
+import { DogProfileEditor } from "./components/DogProfileEditor";
 
 const queryClient = new QueryClient();
 
@@ -28,7 +29,8 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/profile-setup" element={<ProfileCreation />} />
+            <Route path="/dog-editor" element={<DogProfileEditor />} />
+            <Route path="/dog-editor/:dogId" element={<DogProfileEditor />} />
             <Route path="/verification" element={<OwnerVerification />} />
             <Route path="/health-verification" element={<PetHealthVerification />} />
             <Route path="/discover" element={<Discovery />} />

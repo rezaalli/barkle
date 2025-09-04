@@ -6,6 +6,8 @@ interface MessageBubbleProps {
   timestamp: Date;
   senderPhoto?: string;
   showAvatar?: boolean;
+  messageType?: 'text' | 'image' | 'location' | 'playdate';
+  imageUrl?: string;
 }
 
 export const MessageBubble = ({ 
@@ -13,8 +15,50 @@ export const MessageBubble = ({
   isFromUser, 
   timestamp, 
   senderPhoto,
-  showAvatar = true 
+  showAvatar = true,
+  messageType = 'text',
+  imageUrl
 }: MessageBubbleProps) => {
+  const renderContent = () => {
+    switch (messageType) {
+      case 'image':
+        return (
+          <div className="space-y-2">
+            {imageUrl && (
+              <img 
+                src={imageUrl} 
+                alt="Shared image" 
+                className="rounded-lg max-w-full h-auto"
+              />
+            )}
+            {content && <p className="text-sm">{content}</p>}
+          </div>
+        );
+      case 'location':
+        return (
+          <div className="space-y-2">
+            <div className="flex items-center space-x-2">
+              <div className="w-4 h-4 bg-primary rounded-full"></div>
+              <span className="text-sm font-medium">Shared a location</span>
+            </div>
+            {content && <p className="text-sm">{content}</p>}
+          </div>
+        );
+      case 'playdate':
+        return (
+          <div className="space-y-2">
+            <div className="flex items-center space-x-2">
+              <span className="text-lg">🗓️</span>
+              <span className="text-sm font-medium">Playdate invitation</span>
+            </div>
+            {content && <p className="text-sm">{content}</p>}
+          </div>
+        );
+      default:
+        return <p className="text-sm">{content}</p>;
+    }
+  };
+
   return (
     <div className={`flex items-end ${isFromUser ? 'justify-end' : ''}`}>
       {!isFromUser && showAvatar && (
@@ -30,7 +74,7 @@ export const MessageBubble = ({
             : 'bg-card text-foreground rounded-bl-sm'
         }`}
       >
-        <p className="text-sm">{content}</p>
+        {renderContent()}
         <p className={`text-xs mt-1 opacity-70 ${isFromUser ? 'text-right' : ''}`}>
           {formatDistanceToNow(timestamp, { addSuffix: true })}
         </p>
