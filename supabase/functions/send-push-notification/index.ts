@@ -6,9 +6,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// VAPID keys - In production, store these as secrets
-const VAPID_PUBLIC_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa40HI80NfsQIMqQ4XSHR7i68vU_5lAZYNIguCk9DZd1jJgLdg3MJt-FaaGHRD'
-const VAPID_PRIVATE_KEY = 'your-vapid-private-key' // This should be stored as a secret
+// VAPID keys from environment variables
+const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
+const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 
 serve(async (req) => {
   // Handle CORS preflight requests
