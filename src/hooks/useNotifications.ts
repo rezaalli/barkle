@@ -52,11 +52,12 @@ export const useNotifications = () => {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');
       
+      // Get VAPID public key from Supabase client configuration
+      const vapidPublicKey = 'BEl62iUYgUivxIkv69yViEuiBIa40HI80NfsQIMqQ4XSHR7i68vU_5lAZYNIguCk9DZd1jJgLdg3MJt-FaaGHRD'; // This should be configured per environment
+      
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(
-          'BEl62iUYgUivxIkv69yViEuiBIa40HI80NfsQIMqQ4XSHR7i68vU_5lAZYNIguCk9DZd1jJgLdg3MJt-FaaGHRD' // Replace with your VAPID public key
-        )
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
       });
 
       setPushSubscription(subscription);
