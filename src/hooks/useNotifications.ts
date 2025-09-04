@@ -52,8 +52,13 @@ export const useNotifications = () => {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');
       
-      // Get VAPID public key from Supabase client configuration
-      const vapidPublicKey = 'BEl62iUYgUivxIkv69yViEuiBIa40HI80NfsQIMqQ4XSHR7i68vU_5lAZYNIguCk9DZd1jJgLdg3MJt-FaaGHRD'; // This should be configured per environment
+      // Get VAPID public key from edge function
+      const { data: configData } = await supabase.functions.invoke('get-webpush-config');
+      const vapidPublicKey = configData?.vapidPublicKey;
+      
+      if (!vapidPublicKey) {
+        throw new Error('Could not retrieve VAPID public key');
+      }
       
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
@@ -132,81 +137,101 @@ export const useNotifications = () => {
     });
   };
 
-  // Set up realtime listeners
+  // Set up realtime listeners with proper filtering
   useEffect(() => {
     if (!user) return;
 
-    // Listen for new matches
-    const matchChannel = supabase
-      .channel('matches-notifications')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'matches',
-        filter: `dog_1_id=eq.${user.id},dog_2_id=eq.${user.id}`
-      }, (payload) => {
-        addNotification({
-          title: '🐕 New Match!',
-          message: 'You have a new match! Start chatting now.',
-          type: 'match',
-          data: payload.new
-        });
-      })
-      .subscribe();
+    // Get user's dogs to properly filter notifications
+    const fetchUserDogs = async () => {
+      const { data: dogs } = await supabase
+        .from('dogs')
+        .select('id')
+        .eq('owner_id', user.id);
+      
+      const dogIds = dogs?.map(dog => dog.id) || [];
 
-    // Listen for new messages (simplified - would need to join with matches)
-    const messageChannel = supabase
-      .channel('messages-notifications')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'messages'
-      }, (payload) => {
-        // Only show notification if message is not from current user's dogs
-        // This would need more sophisticated filtering in a real implementation
-        addNotification({
-          title: '💬 New Message',
-          message: 'You have a new message from a match!',
-          type: 'message',
-          data: payload.new
-        });
-      })
-      .subscribe();
-
-    // Listen for playdate updates
-    const playdateChannel = supabase
-      .channel('playdates-notifications')
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'playdates'
-      }, (payload) => {
-        if (payload.eventType === 'INSERT') {
-          addNotification({
-            title: '📅 Playdate Proposed',
-            message: 'Someone wants to set up a playdate with you!',
-            type: 'playdate',
-            data: payload.new
-          });
-        } else if (payload.eventType === 'UPDATE') {
-          const status = (payload.new as any).status;
-          if (status === 'confirmed') {
+      // Listen for new matches involving user's dogs
+      const matchChannel = supabase
+        .channel('matches-notifications')
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'matches'
+        }, (payload) => {
+          const match = payload.new as any;
+          if (dogIds.includes(match.dog_1_id) || dogIds.includes(match.dog_2_id)) {
             addNotification({
-              title: '✅ Playdate Confirmed',
-              message: 'Your playdate has been confirmed!',
-              type: 'playdate',
+              title: '🐕 New Match!',
+              message: 'You have a new match! Start chatting now.',
+              type: 'match',
               data: payload.new
             });
           }
-        }
-      })
-      .subscribe();
+        })
+        .subscribe();
 
-    return () => {
-      supabase.removeChannel(matchChannel);
-      supabase.removeChannel(messageChannel);
-      supabase.removeChannel(playdateChannel);
+      // Listen for new messages in user's matches
+      const messageChannel = supabase
+        .channel('messages-notifications')
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages'
+        }, (payload) => {
+          const message = payload.new as any;
+          // Only show notification if message is not from current user's dogs
+          if (!dogIds.includes(message.sender_dog_id)) {
+            addNotification({
+              title: '💬 New Message',
+              message: 'You have a new message from a match!',
+              type: 'message',
+              data: payload.new
+            });
+          }
+        })
+        .subscribe();
+
+      // Listen for playdate updates involving user's dogs
+      const playdateChannel = supabase
+        .channel('playdates-notifications')
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'playdates'
+        }, (payload) => {
+          const playdate = payload.new as any;
+          if (dogIds.includes(playdate.created_by_dog_id)) return; // Don't notify creator
+          
+          if (payload.eventType === 'INSERT') {
+            addNotification({
+              title: '📅 Playdate Proposed',
+              message: 'Someone wants to set up a playdate with you!',
+              type: 'playdate',
+              data: payload.new
+            });
+          } else if (payload.eventType === 'UPDATE') {
+            const status = playdate.status;
+            if (status === 'confirmed') {
+              addNotification({
+                title: '✅ Playdate Confirmed',
+                message: 'Your playdate has been confirmed!',
+                type: 'playdate',
+                data: payload.new
+              });
+            }
+          }
+        })
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(matchChannel);
+        supabase.removeChannel(messageChannel);
+        supabase.removeChannel(playdateChannel);
+      };
     };
+
+    fetchUserDogs();
+
   }, [user]);
 
   // Auto-request permissions when user is logged in

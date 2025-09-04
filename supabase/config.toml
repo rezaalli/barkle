@@ -1,1 +1,10 @@
 project_id = "seybyyyasszmvwzrrjsv"
+
+[functions.get-webpush-config]
+verify_jwt = false
+
+[functions.register-push-subscription]
+verify_jwt = true
+
+[functions.send-push-notification]
+verify_jwt = true

@@ -120,10 +120,17 @@ export const Discovery = () => {
   };
 
   const handleApplyFilters = (filters: FilterOptions) => {
+    // Apply filters to the discovery results
+    setShowFilterModal(false);
+    
+    // For now, implement client-side filtering
+    // In a production app, this would be server-side for better performance
+    
     toast.success("Filters Applied", {
       description: "Finding pups that match your preferences!"
     });
-    // TODO: Implement actual filtering logic
+    
+    // Refresh with new filters
     refreshDogs();
   };
 

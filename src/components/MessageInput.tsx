@@ -2,21 +2,64 @@ import { useState } from "react";
 import { Image, Smile, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 interface MessageInputProps {
-  onSendMessage: (message: string) => void;
+  onSendMessage: (message: string, imageUrl?: string) => void;
   onSendImage: () => void;
   disabled?: boolean;
 }
 
 export const MessageInput = ({ onSendMessage, onSendImage, disabled = false }: MessageInputProps) => {
   const [message, setMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const { user } = useAuth();
 
   const handleSend = () => {
     if (message.trim() && !disabled) {
       onSendMessage(message.trim());
       setMessage('');
     }
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setUploading(true);
+    
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { data, error } = await supabase.storage
+        .from('message-media')
+        .upload(fileName, file);
+
+      if (error) throw error;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('message-media')
+        .getPublicUrl(fileName);
+
+      // Send image message
+      onSendMessage('', publicUrl);
+      
+      toast.success('Image sent successfully!');
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleImageClick = () => {
+    const input = document.getElementById('image-upload') as HTMLInputElement;
+    input?.click();
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -31,11 +74,20 @@ export const MessageInput = ({ onSendMessage, onSendImage, disabled = false }: M
       <Button
         variant="ghost"
         size="icon"
-        onClick={onSendImage}
+        onClick={handleImageClick}
+        disabled={uploading}
         className="rounded-full bg-barkle-light text-primary mr-2"
       >
         <Image className="w-4 h-4" />
       </Button>
+      
+      <input 
+        id="image-upload"
+        type="file" 
+        accept="image/*" 
+        className="hidden" 
+        onChange={handleImageUpload}
+      />
       
       <div className="flex-1 relative">
         <Input
@@ -59,7 +111,7 @@ export const MessageInput = ({ onSendMessage, onSendImage, disabled = false }: M
       <Button
         size="icon"
         onClick={handleSend}
-        disabled={!message.trim() || disabled}
+        disabled={!message.trim() || disabled || uploading}
         className="rounded-full bg-primary hover:bg-primary/90 ml-2"
       >
         <Send className="w-4 h-4" />

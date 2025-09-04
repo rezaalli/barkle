@@ -1,4 +1,5 @@
 import { Camera } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import dogProfileMain from "@/assets/dog-profile-main.jpg";
 
@@ -7,10 +8,18 @@ interface ProfilePhotoUploadProps {
 }
 
 export const ProfilePhotoUpload = ({ onPhotoChange }: ProfilePhotoUploadProps) => {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && onPhotoChange) {
-      onPhotoChange(file);
+    if (file) {
+      // Create preview URL
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+      
+      if (onPhotoChange) {
+        onPhotoChange(file);
+      }
     }
   };
 
@@ -20,7 +29,7 @@ export const ProfilePhotoUpload = ({ onPhotoChange }: ProfilePhotoUploadProps) =
         <div className="absolute inset-0 rounded-full overflow-hidden border-4 border-primary">
           <img 
             className="w-full h-full object-cover" 
-            src={dogProfileMain}
+            src={previewUrl || dogProfileMain}
             alt="Dog profile"
           />
         </div>

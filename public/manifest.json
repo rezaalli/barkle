@@ -1,0 +1,31 @@
+{
+  "name": "Barkle - Dog Dating App",
+  "short_name": "Barkle",
+  "description": "Find the perfect playmate for your pup with Barkle - the premier dog dating app",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e85d04",
+  "orientation": "portrait-primary",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/placeholder.svg",
+      "sizes": "540x720",
+      "type": "image/svg+xml",
+      "form_factor": "narrow"
+    }
+  ],
+  "features": [
+    "Cross Platform",
+    "High Performance",
+    "Push Notifications"
+  ]
+}

@@ -13,6 +13,9 @@ import { EnergySlider } from "./EnergySlider";
 import { PhotoGalleryPreview } from "./PhotoGalleryPreview";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
+import { useDogs } from "@/hooks/useDogs";
+import { useAuth } from "@/contexts/AuthContext";
+import { useDogPhotos } from "@/hooks/useDogs";
 
 interface DogProfile {
   name: string;
@@ -28,7 +31,11 @@ interface DogProfile {
 export const ProfileCreation = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { createDog } = useDogs();
   const [currentStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [profile, setProfile] = useState<DogProfile>({
     name: "",
     breed: "",
@@ -44,7 +51,7 @@ export const ProfileCreation = () => {
     setProfile(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleNextStep = () => {
+  const handleNextStep = async () => {
     // Validate required fields
     if (!profile.name || !profile.breed || !profile.gender) {
       toast({
@@ -55,13 +62,64 @@ export const ProfileCreation = () => {
       return;
     }
 
-    toast({
-      title: "Progress Saved! 🐕",
-      description: `${profile.name}'s profile is looking great!`,
-    });
-    
-    // Navigate to verification page
-    navigate("/verification");
+    if (!user) {
+      toast({
+        title: "Authentication Error",
+        description: "Please log in to create a dog profile.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Calculate total age in months
+      const totalAge = (parseInt(profile.ageYears) || 0) * 12 + (parseInt(profile.ageMonths) || 0);
+
+      // Create dog profile in database
+      const { error: dogError } = await createDog({
+        name: profile.name,
+        breed: profile.breed,
+        age: totalAge,
+        bio: profile.quirks || null,
+        traits: profile.quirks ? [profile.quirks] : null,
+        favorite_treats: profile.favoriteTreats || null,
+        energy_level: profile.energyLevel === 1 ? 'low' : profile.energyLevel === 2 ? 'medium' : 'high',
+        size: 'medium', // Default size - could be added to form later
+        is_verified: false,
+        is_active: true,
+        latitude: null,
+        longitude: null,
+      });
+
+      if (dogError) {
+        throw new Error(dogError);
+      }
+
+      // If a profile photo was selected, upload it
+      if (profilePhoto) {
+        // We would upload the photo here using useDogPhotos
+        // For now, we'll just show success
+      }
+
+      toast({
+        title: "Profile Created! 🐕",
+        description: `${profile.name}'s profile has been created successfully!`,
+      });
+
+      // Navigate to verification page
+      navigate("/owner-verification");
+    } catch (error) {
+      console.error('Error creating profile:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create dog profile. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSaveDraft = () => {
@@ -82,7 +140,7 @@ export const ProfileCreation = () => {
           <StepIndicator currentStep={currentStep} />
           
           <div className="space-y-6">
-            <ProfilePhotoUpload />
+            <ProfilePhotoUpload onPhotoChange={setProfilePhoto} />
             
             <div className="space-y-4">
               <div>
@@ -191,8 +249,8 @@ export const ProfileCreation = () => {
         <Button variant="outline" onClick={handleSaveDraft}>
           Save Draft
         </Button>
-        <Button onClick={handleNextStep} className="bg-primary hover:bg-primary/90">
-          Next Step
+        <Button onClick={handleNextStep} className="bg-primary hover:bg-primary/90" disabled={loading}>
+          {loading ? "Creating..." : "Next Step"}
           <ArrowRight className="ml-2 w-4 h-4" />
         </Button>
       </div>

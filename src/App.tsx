@@ -14,6 +14,7 @@ import ChatConversation from "./pages/ChatConversation";
 import Playdates from "./pages/Playdates";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import NotificationTest from "./pages/NotificationTest";
 import { ProfileCreation } from "./components/ProfileCreation";
 import { DogProfileEditor } from "./components/DogProfileEditor";
 
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/playdates" element={<Playdates />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/chat/:matchId" element={<ChatConversation />} />
+            <Route path="/notification-test" element={<NotificationTest />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
