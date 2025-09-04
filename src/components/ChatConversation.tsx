@@ -79,7 +79,7 @@ export const ChatConversation = () => {
       proposal.location,
       undefined, // latitude - we'll add this later
       undefined, // longitude - we'll add this later
-      proposal.notes || ''
+      proposal.note || ''
     );
 
     if (error) {

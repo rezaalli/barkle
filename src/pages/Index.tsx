@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useDogs } from "@/hooks/useDogs";
 import { toast } from "sonner";
-import { useDogs } from "@/hooks/useDogs";
+import { ProfileCreation } from "@/components/ProfileCreation";
 
 const Index = () => {
   const { user, signOut, loading: authLoading } = useAuth();
