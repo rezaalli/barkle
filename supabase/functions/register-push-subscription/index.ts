@@ -32,14 +32,6 @@ serve(async (req) => {
 
     console.log('Registering push subscription for user:', userId)
 
-    // Store the push subscription in the database
-    // First, let's create a push_subscriptions table if it doesn't exist
-    const { error: tableError } = await supabase.rpc('create_push_subscriptions_table_if_not_exists')
-    
-    if (tableError) {
-      console.log('Table might already exist or creation failed:', tableError)
-    }
-
     // Insert or update the push subscription
     const { data, error } = await supabase
       .from('push_subscriptions')

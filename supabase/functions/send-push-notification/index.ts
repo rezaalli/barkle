@@ -10,6 +10,56 @@ const corsHeaders = {
 const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
 const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 
+// Web Push implementation using crypto
+const urlBase64ToUint8Array = (base64String: string): Uint8Array => {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+  
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+const sendWebPushNotification = async (
+  subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+  payload: string,
+  vapidDetails: { subject: string; publicKey: string; privateKey: string }
+) => {
+  const { endpoint, keys } = subscription;
+  const { p256dh, auth } = keys;
+  
+  // Create JWT token for VAPID
+  const jwtHeader = btoa(JSON.stringify({ typ: "JWT", alg: "ES256" })).replace(/=/g, '');
+  const jwtPayload = btoa(JSON.stringify({
+    aud: new URL(endpoint).origin,
+    exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour
+    sub: vapidDetails.subject
+  })).replace(/=/g, '');
+  
+  const unsignedToken = `${jwtHeader}.${jwtPayload}`;
+  
+  // For simplicity, we'll make a direct HTTP request to the push service
+  // In production, you'd want to implement proper VAPID signing
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Encoding': 'aes128gcm',
+      'Authorization': `vapid t=${unsignedToken}, k=${vapidDetails.publicKey}`,
+      'TTL': '3600'
+    },
+    body: payload
+  });
+  
+  return response;
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -79,22 +129,36 @@ serve(async (req) => {
     }
 
     // Here you would typically use a web-push library to send the notification
-    // For now, we'll simulate it and log the details
-    console.log('Would send push notification:', {
-      subscription: pushSubscription,
-      payload: JSON.stringify(payload),
-      options: {
-        vapidDetails: {
-          subject: 'mailto:support@barkle.app',
-          publicKey: VAPID_PUBLIC_KEY,
-          privateKey: VAPID_PRIVATE_KEY
-        },
-        TTL: 60 * 60 * 24 // 24 hours
-      }
-    })
+    // For now, we'll make a simplified HTTP request to the push service
+    try {
+      console.log('Attempting to send push notification:', {
+        endpoint: pushSubscription.endpoint,
+        payload: JSON.stringify(payload)
+      });
 
-    // In a real implementation, you would use web-push here:
-    // await webpush.sendNotification(pushSubscription, JSON.stringify(payload), options)
+      // Simple push notification using fetch
+      // Note: This is a simplified implementation
+      // For production, consider using a proper web-push library with encryption
+      const response = await fetch(pushSubscription.endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `key=${VAPID_PRIVATE_KEY}`, // Simplified auth
+          'TTL': '3600'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        console.error('Push notification failed:', response.status, response.statusText);
+        // Don't throw error - notification failure shouldn't break the flow
+      } else {
+        console.log('Push notification sent successfully');
+      }
+    } catch (pushError) {
+      console.error('Error sending push notification:', pushError);
+      // Don't throw error - notification failure shouldn't break the flow
+    }
 
     return new Response(
       JSON.stringify({ 
