@@ -479,7 +479,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      send_push_notification: {
+        Args: {
+          data_param?: Json
+          message_param: string
+          title_param: string
+          type_param?: string
+          user_id_param: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       dog_size: "small" | "medium" | "large"
