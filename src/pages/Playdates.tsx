@@ -1,8 +1,12 @@
-import { useState } from "react";
-import { ArrowLeft, Calendar, Plus, MessageCircle, Navigation, MoreHorizontal, Users, CalendarPlus } from "lucide-react";
+import { useState, useMemo } from "react";
+import { ArrowLeft, Calendar, Plus, MessageCircle, Navigation, MoreHorizontal, Users, CalendarPlus, Clock, CheckCircle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { useNavigate } from "react-router-dom";
+import { usePlaydates } from "@/hooks/usePlaydates";
+import { useMatchesWithProfiles } from "@/hooks/useMatchesWithProfiles";
+import { useDogs } from "@/hooks/useDogs";
+import { toast } from "sonner";
 
 interface PlaydateCard {
   id: string;
@@ -75,14 +79,80 @@ const mockPlaydates: PlaydateCard[] = [
 const Playdates = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"upcoming" | "pending" | "past">("upcoming");
+  const { playdates, loading, updatePlaydateStatus } = usePlaydates();
+  const { matches } = useMatchesWithProfiles();
+  const { dogs: userDogs } = useDogs();
 
-  const stats = {
-    thisWeek: 3,
-    total: 12,
-    pending: 2
-  };
+  // Transform playdates to include match and dog information
+  const enrichedPlaydates = useMemo(() => {
+    return playdates.map(playdate => {
+      const match = matches.find(m => m.id === playdate.match_id);
+      const isUserCreator = userDogs.some(dog => dog.id === playdate.created_by_dog_id);
+      const otherDog = match?.matched_dog;
+      const userDog = userDogs[0]; // Assuming first dog for now
+      
+      // Determine status based on date and current status
+      const scheduledDate = new Date(playdate.scheduled_for);
+      const now = new Date();
+      const isToday = scheduledDate.toDateString() === now.toDateString();
+      const isPast = scheduledDate < now && playdate.status !== 'completed';
+      
+      let displayStatus: "confirmed" | "pending" | "past" = playdate.status === 'confirmed' ? 'confirmed' : 
+                                                           playdate.status === 'pending' ? 'pending' : 'past';
+      
+      if (isPast && playdate.status !== 'cancelled') {
+        displayStatus = 'past';
+      }
 
-  const filteredPlaydates = mockPlaydates.filter(playdate => {
+      return {
+        id: playdate.id,
+        date: isToday ? "Today" : 
+              scheduledDate.toDateString() === new Date(now.getTime() + 24 * 60 * 60 * 1000).toDateString() ? "Tomorrow" :
+              scheduledDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
+        time: scheduledDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+        status: displayStatus,
+        dogs: [
+          userDog && { 
+            name: userDog.name, 
+            breed: userDog.breed, 
+            image: userDog.photos?.[0]?.photo_url || "/src/assets/dog-profile-main.jpg" 
+          },
+          otherDog && { 
+            name: otherDog.name, 
+            breed: otherDog.breed, 
+            image: otherDog.photos?.[0]?.photo_url || "/src/assets/dog-profile-main.jpg" 
+          }
+        ].filter(Boolean),
+        location: {
+          name: playdate.location_name,
+          distance: "Loading...", // We'd calculate this with coordinates
+          activity: playdate.notes || "Playdate"
+        },
+        isToday,
+        matchId: playdate.match_id,
+        originalStatus: playdate.status,
+        isUserCreator
+      };
+    });
+  }, [playdates, matches, userDogs]);
+
+  const stats = useMemo(() => {
+    const now = new Date();
+    const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    
+    const thisWeek = enrichedPlaydates.filter(p => {
+      const date = new Date(playdates.find(pd => pd.id === p.id)?.scheduled_for || '');
+      return date >= now && date <= weekFromNow && p.status === 'confirmed';
+    }).length;
+
+    return {
+      thisWeek,
+      total: enrichedPlaydates.filter(p => p.status === 'confirmed' || p.status === 'past').length,
+      pending: enrichedPlaydates.filter(p => p.status === 'pending').length
+    };
+  }, [enrichedPlaydates, playdates]);
+
+  const filteredPlaydates = enrichedPlaydates.filter(playdate => {
     switch (activeTab) {
       case "upcoming":
         return playdate.status === "confirmed";
@@ -94,6 +164,36 @@ const Playdates = () => {
         return true;
     }
   });
+
+  const handleConfirmPlaydate = async (playdateId: string) => {
+    const { error } = await updatePlaydateStatus(playdateId, 'confirmed');
+    if (error) {
+      toast.error('Failed to confirm playdate');
+    } else {
+      toast.success('Playdate confirmed! 🐕');
+    }
+  };
+
+  const handleDeclinePlaydate = async (playdateId: string) => {
+    const { error } = await updatePlaydateStatus(playdateId, 'cancelled');
+    if (error) {
+      toast.error('Failed to decline playdate');
+    } else {
+      toast.success('Playdate declined');
+    }
+  };
+
+  const handleMessageClick = (matchId: string) => {
+    navigate(`/chat/${matchId}`);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -181,8 +281,13 @@ const Playdates = () => {
                       <Calendar className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-sm font-medium">{playdate.date} • {playdate.time}</span>
-                      <p className="text-xs text-muted-foreground">Confirmed</p>
+                     <span className="text-sm font-medium">{playdate.date} • {playdate.time}</span>
+                      <p className="text-xs text-muted-foreground capitalize flex items-center">
+                        {playdate.originalStatus === 'confirmed' && <CheckCircle className="w-3 h-3 mr-1 text-green-500" />}
+                        {playdate.originalStatus === 'pending' && <Clock className="w-3 h-3 mr-1 text-yellow-500" />}
+                        {playdate.originalStatus === 'cancelled' && <AlertCircle className="w-3 h-3 mr-1 text-red-500" />}
+                        {playdate.originalStatus}
+                      </p>
                     </div>
                   </div>
                   <div className="w-3 h-3 bg-green-500 rounded-full"></div>
@@ -228,30 +333,44 @@ const Playdates = () => {
               </div>
 
               <div className="flex space-x-2">
-                <Button 
-                  variant={playdate.isToday ? "default" : "secondary"} 
-                  className="flex-1" 
-                  size="sm"
-                >
-                  {playdate.isGroup ? (
-                    <>
-                      <Users className="w-4 h-4 mr-1" />
-                      View Group
-                    </>
-                  ) : (
-                    <>
+                {playdate.status === 'pending' && !playdate.isUserCreator ? (
+                  <>
+                    <Button 
+                      onClick={() => handleConfirmPlaydate(playdate.id)}
+                      className="flex-1" 
+                      size="sm"
+                    >
+                      <CheckCircle className="w-4 h-4 mr-1" />
+                      Confirm
+                    </Button>
+                    <Button 
+                      onClick={() => handleDeclinePlaydate(playdate.id)}
+                      variant="outline" 
+                      className="flex-1" 
+                      size="sm"
+                    >
+                      <AlertCircle className="w-4 h-4 mr-1" />
+                      Decline
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button 
+                      onClick={() => handleMessageClick(playdate.matchId)}
+                      variant={playdate.isToday ? "default" : "secondary"} 
+                      className="flex-1" 
+                      size="sm"
+                    >
                       <MessageCircle className="w-4 h-4 mr-1" />
                       Message
-                    </>
-                  )}
-                </Button>
-                <Button variant="ghost" size="sm">
-                  <Navigation className="w-4 h-4" />
-                </Button>
-                {!playdate.isGroup && (
-                  <Button variant="ghost" size="sm">
-                    <MoreHorizontal className="w-4 h-4" />
-                  </Button>
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      <Navigation className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      <MoreHorizontal className="w-4 h-4" />
+                    </Button>
+                  </>
                 )}
               </div>
             </div>

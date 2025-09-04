@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Heart, MapPin, Camera, Shield, MessageCircle, Calendar, LogOut, Plus } from "lucide-react";
+import { NotificationCenter } from "@/components/NotificationCenter";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
@@ -63,6 +64,7 @@ const Index = () => {
             <span className="text-sm text-muted-foreground">
               Welcome, {profile?.first_name}!
             </span>
+            <NotificationCenter />
             <Button variant="outline" size="sm" onClick={handleSignOut}>
               <LogOut className="h-4 w-4 mr-2" />
               Sign Out
