@@ -19,6 +19,7 @@ interface Dog {
   longitude?: number;
   created_at: string;
   updated_at: string;
+  photos?: DogPhoto[];
 }
 
 interface DogPhoto {

@@ -129,6 +129,7 @@ const Playdates = () => {
           activity: playdate.notes || "Playdate"
         },
         isToday,
+        isGroup: false, // For now, all playdates are one-on-one
         matchId: playdate.match_id,
         originalStatus: playdate.status,
         isUserCreator
