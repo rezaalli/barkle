@@ -2,95 +2,168 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, Heart, Star, SlidersHorizontal, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SwipeCard } from "./SwipeCard";
+import { SwipeCardAdapter } from "./SwipeCardAdapter";
 import { FilterModal, FilterOptions } from "./FilterModal";
 import { MatchModal } from "./MatchModal";
 import { BottomNavigation } from "./BottomNavigation";
-import { mockDogs } from "@/data/mockDogs";
-import { DogProfile, SwipeAction } from "@/types/dog";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { useDiscovery } from "@/hooks/useDiscovery";
+import { useSwipe } from "@/hooks/useMatches";
+import { useDogs } from "@/hooks/useDogs";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import buddyAvatar from "@/assets/buddy-avatar.jpg";
+
 export const Discovery = () => {
-  const {
-    toast
-  } = useToast();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [dogs, setDogs] = useState<DogProfile[]>(mockDogs);
+  const { dogs: discoverableDogs, loading: discoveryLoading, refreshDogs } = useDiscovery();
+  const { dogs: userDogs } = useDogs();
+  const { swipeOnDog } = useSwipe();
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [showMatchModal, setShowMatchModal] = useState(false);
-  const [matchedDog, setMatchedDog] = useState<DogProfile | null>(null);
+  const [matchedDog, setMatchedDog] = useState<any>(null);
   const [swipeDirection, setSwipeDirection] = useState<string>('');
-  const [messageCount] = useState(3);
-  const currentDog = dogs[currentDogIndex];
-  const nextDog = dogs[currentDogIndex + 1];
-  const handleSwipe = (action: SwipeAction['type']) => {
-    if (!currentDog) return;
+  const [swipeLoading, setSwipeLoading] = useState(false);
+  
+  const currentDog = discoverableDogs[currentDogIndex];
+  const nextDog = discoverableDogs[currentDogIndex + 1];
+
+  // Redirect to auth if not logged in
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+    }
+  }, [user, navigate]);
+
+  // If user has no dogs, redirect to profile creation
+  useEffect(() => {
+    if (user && userDogs.length === 0) {
+      navigate('/');
+    }
+  }, [user, userDogs, navigate]);
+
+  const handleSwipe = async (action: 'like' | 'dislike' | 'super_like') => {
+    if (!currentDog || !userDogs[0] || swipeLoading) return;
+
+    setSwipeLoading(true);
 
     // Animate swipe
-    const direction = action === 'like' || action === 'superlike' ? 'right' : 'left';
+    const direction = action === 'like' || action === 'super_like' ? 'right' : 'left';
     setSwipeDirection(direction);
 
-    // Handle like action
-    if (action === 'like' || action === 'superlike') {
-      // 20% chance of match
-      if (Math.random() < 0.2) {
-        setTimeout(() => {
-          setMatchedDog(currentDog);
-          setShowMatchModal(true);
-        }, 500);
-      } else {
-        toast({
-          title: action === 'superlike' ? "Super Like Sent! ⭐" : "Like Sent! 💖",
-          description: `${currentDog.name} will be notified!`
-        });
-      }
-    }
+    try {
+      // Record the swipe action
+      const { data, error } = await swipeOnDog(
+        userDogs[0].id, // Use first user dog for simplicity
+        currentDog.id,
+        action
+      );
 
-    // Move to next dog after animation
-    setTimeout(() => {
+      if (error) {
+        toast.error(error);
+        setSwipeDirection('');
+        setSwipeLoading(false);
+        return;
+      }
+
+      // Check for match after swipe
+      if (action === 'like' || action === 'super_like') {
+        // Small delay to simulate match checking
+        setTimeout(async () => {
+          // Check if we got a match by looking for matches involving both dogs
+          const { data: matchData, error: matchError } = await supabase
+            .from('matches')
+            .select('*')
+            .or(`and(dog_1_id.eq.${userDogs[0].id},dog_2_id.eq.${currentDog.id}),and(dog_1_id.eq.${currentDog.id},dog_2_id.eq.${userDogs[0].id})`)
+            .single();
+
+          if (!matchError && matchData) {
+            // We have a match!
+            setMatchedDog(currentDog);
+            setShowMatchModal(true);
+          } else {
+            // No match yet
+            toast.success(action === 'super_like' ? "Super Like Sent! ⭐" : "Like Sent! 💖", {
+              description: `${currentDog.name} will be notified!`
+            });
+          }
+        }, 500);
+      }
+
+      // Move to next dog after animation
+      setTimeout(() => {
+        setSwipeDirection('');
+        setCurrentDogIndex(prev => prev + 1);
+        setSwipeLoading(false);
+      }, 300);
+
+    } catch (err) {
+      console.error('Swipe error:', err);
+      toast.error('Failed to record swipe');
       setSwipeDirection('');
-      setCurrentDogIndex(prev => prev + 1);
-    }, 300);
+      setSwipeLoading(false);
+    }
   };
+
   const handleApplyFilters = (filters: FilterOptions) => {
-    toast({
-      title: "Filters Applied",
+    toast.success("Filters Applied", {
       description: "Finding pups that match your preferences!"
     });
-    // Here you would apply the actual filtering logic
+    // TODO: Implement actual filtering logic
+    refreshDogs();
   };
+
   const handleSendMessage = () => {
     setShowMatchModal(false);
-    toast({
-      title: "Message Sent! 📩",
+    toast.success("Message Sent! 📩", {
       description: `Your message to ${matchedDog?.name} has been sent!`
     });
-
-    // Navigate to chat
-    navigate(`/chat/${matchedDog?.id}`);
+    // Navigate to chat - we'll need to create the match ID logic
+    navigate(`/matches`);
   };
+
   const handleKeepSwiping = () => {
     setShowMatchModal(false);
   };
 
   // Reset to beginning if we run out of dogs
   useEffect(() => {
-    if (currentDogIndex >= dogs.length) {
-      setCurrentDogIndex(0);
-      toast({
-        title: "That's everyone! 🎉",
+    if (currentDogIndex >= discoverableDogs.length && discoverableDogs.length > 0) {
+      toast.success("That's everyone! 🎉", {
         description: "Check back later for new pups in your area."
       });
+      refreshDogs();
+      setCurrentDogIndex(0);
     }
-  }, [currentDogIndex, dogs.length, toast]);
+  }, [currentDogIndex, discoverableDogs.length, refreshDogs]);
+
+  if (!user) {
+    return null;
+  }
+
+  if (discoveryLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   if (!currentDog) {
-    return <div className="flex items-center justify-center h-screen">
+    return (
+      <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-foreground mb-2">No more pups nearby!</h2>
-          <p className="text-muted-foreground">Try adjusting your filters or check back later.</p>
+          <p className="text-muted-foreground mb-4">Try adjusting your filters or check back later.</p>
+          <Button onClick={refreshDogs}>
+            Refresh
+          </Button>
         </div>
-      </div>;
+      </div>
+    );
   }
   return <div className="max-w-md mx-auto bg-background min-h-screen relative">
       {/* Header */}
@@ -105,7 +178,6 @@ export const Discovery = () => {
           </Button>
           <Button variant="ghost" size="icon" className="rounded-full relative">
             <MessageCircle className="w-5 h-5" />
-            {messageCount > 0}
           </Button>
         </div>
       </header>
@@ -116,13 +188,13 @@ export const Discovery = () => {
       <main className="relative h-[calc(100vh-220px)] overflow-hidden">
         {/* Current Card */}
         <div className={`absolute inset-0 p-4 transition-transform duration-300 ease-out ${swipeDirection === 'left' ? 'transform translate-x-[-150%] rotate-[-15deg]' : swipeDirection === 'right' ? 'transform translate-x-[150%] rotate-[15deg]' : ''}`}>
-          <SwipeCard dog={currentDog} />
+          <SwipeCardAdapter dog={currentDog} />
         </div>
         
         {/* Next Card (Partially Visible) */}
         {nextDog && (
           <div className="absolute inset-0 p-4 scale-95 opacity-50 z-0">
-            <SwipeCard dog={nextDog} />
+            <SwipeCardAdapter dog={nextDog} />
           </div>
         )}
         
@@ -136,7 +208,7 @@ export const Discovery = () => {
             <Heart className="text-primary text-3xl" />
           </Button>
           
-          <Button size="icon" onClick={() => handleSwipe('superlike')} className="bg-card hover:bg-accent rounded-full w-14 h-14 border border-border shadow-lg">
+          <Button size="icon" onClick={() => handleSwipe('super_like')} className="bg-card hover:bg-accent rounded-full w-14 h-14 border border-border shadow-lg">
             <Star className="text-blue-500 text-2xl" />
           </Button>
         </div>

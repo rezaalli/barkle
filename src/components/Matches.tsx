@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, SlidersHorizontal, Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,24 +6,37 @@ import { MatchCard } from "./MatchCard";
 import { MatchStats } from "./MatchStats";
 import { MatchFilters } from "./MatchFilters";
 import { BottomNavigation } from "./BottomNavigation";
-import { mockMatches, mockMatchStats } from "@/data/mockMatches";
-import { Match } from "@/types/match";
-import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { useMatchesWithProfiles } from "@/hooks/useMatchesWithProfiles";
+import { toast } from "sonner";
 
 export const Matches = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<'new' | 'recent' | 'all'>('new');
-  const [matches] = useState<Match[]>(mockMatches);
+  const { matches, stats, loading, error, refreshMatches } = useMatchesWithProfiles();
+
+  // Redirect to auth if not logged in
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+    }
+  }, [user, navigate]);
 
   const filteredMatches = useMemo(() => {
+    const now = new Date();
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
     switch (activeFilter) {
       case 'new':
-        return matches.filter(match => match.isNewMatch);
+        return matches.filter(match => 
+          new Date(match.created_at) > oneDayAgo
+        );
       case 'recent':
         return matches.filter(match => 
-          match.lastMessageAt && 
-          (Date.now() - match.lastMessageAt.getTime()) < 1000 * 60 * 60 * 24 * 7 // Last week
+          match.latest_message && 
+          new Date(match.latest_message.created_at) > oneWeekAgo
         );
       case 'all':
       default:
@@ -32,34 +45,55 @@ export const Matches = () => {
   }, [matches, activeFilter]);
 
   const handleMessage = (matchId: string) => {
-    const match = matches.find(m => m.id === matchId);
-    if (match) {
-      navigate(`/chat/${matchId}`);
-    }
+    navigate(`/chat/${matchId}`);
   };
 
   const handleSchedulePlaydate = (matchId: string) => {
     const match = matches.find(m => m.id === matchId);
-    toast({
-      title: "Playdate Scheduling",
-      description: `Opening playdate scheduler for ${match?.profile.name}...`,
+    navigate('/playdates', { 
+      state: { 
+        matchId, 
+        dogName: match?.matched_dog.name 
+      } 
     });
   };
 
   const handleViewPlaydate = (matchId: string) => {
-    const match = matches.find(m => m.id === matchId);
-    toast({
-      title: "Playdate Details",
-      description: `Viewing playdate details for ${match?.profile.name}...`,
-    });
+    navigate('/playdates', { state: { matchId } });
   };
 
   const handleLoadMore = () => {
-    toast({
-      title: "Loading More Matches",
-      description: "Fetching additional matches...",
+    toast.success("Loading More Matches", {
+      description: "Fetching additional matches..."
     });
+    refreshMatches();
   };
+
+  if (!user) {
+    return null;
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-foreground mb-2">Error loading matches</h2>
+          <p className="text-muted-foreground mb-4">{error}</p>
+          <Button onClick={refreshMatches}>
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-md mx-auto bg-background min-h-screen relative">
@@ -69,7 +103,7 @@ export const Matches = () => {
           <Button 
             variant="ghost" 
             size="icon" 
-            onClick={() => navigate("/discover")}
+            onClick={() => navigate("/")}
             className="mr-3"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -77,7 +111,12 @@ export const Matches = () => {
           <h1 className="text-xl font-bold text-foreground">Matches</h1>
         </div>
         <div className="flex space-x-3">
-          <Button variant="ghost" size="icon" className="rounded-full bg-muted">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="rounded-full bg-muted"
+            onClick={refreshMatches}
+          >
             <SlidersHorizontal className="w-4 h-4" />
           </Button>
           <Button variant="ghost" size="icon" className="rounded-full bg-muted">
@@ -87,7 +126,7 @@ export const Matches = () => {
       </header>
 
       {/* Stats Header */}
-      <MatchStats stats={mockMatchStats} />
+      <MatchStats stats={stats} />
 
       {/* Filter Tabs */}
       <MatchFilters 
@@ -108,18 +147,56 @@ export const Matches = () => {
               {activeFilter === 'recent' && "No recent conversations found."}
               {activeFilter === 'all' && "Start swiping to find your pup some friends!"}
             </p>
+            <Button 
+              className="mt-4" 
+              onClick={() => navigate('/discover')}
+            >
+              Start Discovering
+            </Button>
           </div>
         ) : (
           <>
-            {filteredMatches.map((match) => (
-              <MatchCard
-                key={match.id}
-                match={match}
-                onMessage={handleMessage}
-                onSchedulePlaydate={handleSchedulePlaydate}
-                onViewPlaydate={handleViewPlaydate}
-              />
-            ))}
+            {filteredMatches.map((match) => {
+              // Convert to expected format for MatchCard
+              const adaptedMatch = {
+                id: match.id,
+                profile: {
+                  id: match.matched_dog.id,
+                  name: match.matched_dog.name,
+                  breed: match.matched_dog.breed,
+                  age: match.matched_dog.age,
+                  bio: match.matched_dog.bio || '',
+                  photo: match.matched_dog.photos[0]?.photo_url || '',
+                  distance: 0, // We'll calculate this later
+                  isOnline: false, // We'll implement this later
+                  lastSeen: undefined,
+                },
+                matchedAt: new Date(match.created_at),
+                lastMessageAt: match.latest_message ? new Date(match.latest_message.created_at) : undefined,
+                isNewMatch: new Date(match.created_at) > new Date(Date.now() - 24 * 60 * 60 * 1000),
+                hasUnreadMessages: match.unread_count > 0,
+                messageCount: match.unread_count,
+                status: match.has_playdate ? 'playdate_scheduled' as const : 
+                        match.latest_message ? 'chatting' as const :
+                        match.is_super_match ? 'super_like' as const : 'new' as const,
+                playdateInfo: match.has_playdate ? {
+                  scheduledFor: new Date(),
+                  location: '',
+                  status: 'pending' as const
+                } : undefined,
+                isSuperLike: match.is_super_match
+              };
+
+              return (
+                <MatchCard
+                  key={match.id}
+                  match={adaptedMatch}
+                  onMessage={handleMessage}
+                  onSchedulePlaydate={handleSchedulePlaydate}
+                  onViewPlaydate={handleViewPlaydate}
+                />
+              );
+            })}
 
             {/* Load More Button */}
             {filteredMatches.length >= 5 && (
