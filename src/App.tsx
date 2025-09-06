@@ -13,6 +13,7 @@ import Matches from "./pages/Matches";
 import ChatConversation from "./pages/ChatConversation";
 import Playdates from "./pages/Playdates";
 import Profile from "./pages/Profile";
+import Premium from "./pages/Premium";
 import NotFound from "./pages/NotFound";
 import NotificationTest from "./pages/NotificationTest";
 import { ProfileCreation } from "./components/ProfileCreation";
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/matches" element={<Matches />} />
             <Route path="/playdates" element={<Playdates />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/premium" element={<Premium />} />
             <Route path="/chat/:matchId" element={<ChatConversation />} />
             <Route path="/notification-test" element={<NotificationTest />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

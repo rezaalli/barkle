@@ -380,6 +380,48 @@ export type Database = {
         }
         Relationships: []
       }
+      subscribers: {
+        Row: {
+          boosts_remaining: number
+          created_at: string
+          email: string
+          id: string
+          last_boost_reset: string | null
+          stripe_customer_id: string | null
+          subscribed: boolean
+          subscription_end: string | null
+          subscription_tier: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          boosts_remaining?: number
+          created_at?: string
+          email: string
+          id?: string
+          last_boost_reset?: string | null
+          stripe_customer_id?: string | null
+          subscribed?: boolean
+          subscription_end?: string | null
+          subscription_tier?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          boosts_remaining?: number
+          created_at?: string
+          email?: string
+          id?: string
+          last_boost_reset?: string | null
+          stripe_customer_id?: string | null
+          subscribed?: boolean
+          subscription_end?: string | null
+          subscription_tier?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       swipe_actions: {
         Row: {
           created_at: string
@@ -415,6 +457,95 @@ export type Database = {
             columns: ["swiper_dog_id"]
             isOneToOne: false
             referencedRelation: "dogs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      third_party_offers: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          discount_amount: string | null
+          expires_at: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          partner_name: string
+          partner_url: string | null
+          promo_code: string | null
+          terms: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          discount_amount?: string | null
+          expires_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          partner_name: string
+          partner_url?: string | null
+          promo_code?: string | null
+          terms?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          discount_amount?: string | null
+          expires_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          partner_name?: string
+          partner_url?: string | null
+          promo_code?: string | null
+          terms?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_perk_redemptions: {
+        Row: {
+          created_at: string
+          id: string
+          metadata: Json | null
+          offer_id: string | null
+          perk_type: string
+          redeemed_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          offer_id?: string | null
+          perk_type: string
+          redeemed_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          offer_id?: string | null
+          perk_type?: string
+          redeemed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_perk_redemptions_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "third_party_offers"
             referencedColumns: ["id"]
           },
         ]
