@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { MapPin, Shield, Zap } from "lucide-react";
+import { MapPin, Shield, Zap, Crown, Star } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { DogProfile } from "@/types/dog";
 
 interface SwipeCardProps {
   dog: DogProfile;
   className?: string;
+  isBoosted?: boolean;
 }
 
-export const SwipeCard = ({ dog, className = "" }: SwipeCardProps) => {
+export const SwipeCard = ({ dog, className = "", isBoosted = false }: SwipeCardProps) => {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
 
   const nextPhoto = () => {
@@ -37,7 +39,7 @@ export const SwipeCard = ({ dog, className = "" }: SwipeCardProps) => {
   };
 
   return (
-    <div className={`bg-card rounded-2xl overflow-hidden shadow-lg h-full flex flex-col ${className}`}>
+    <div className={`bg-card rounded-2xl overflow-hidden shadow-lg h-full flex flex-col ${className} ${isBoosted ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
       {/* Dog Photo Gallery */}
       <div className="relative h-[60%]">
         <div className="absolute inset-0">
@@ -74,6 +76,14 @@ export const SwipeCard = ({ dog, className = "" }: SwipeCardProps) => {
           ))}
         </div>
         
+        {/* Boosted Badge */}
+        {isBoosted && (
+          <div className="absolute top-3 left-3 bg-primary text-primary-foreground text-xs px-2 py-1 rounded-full flex items-center gap-1">
+            <Star className="w-3 h-3" />
+            Boosted
+          </div>
+        )}
+        
         {/* Distance Badge */}
         <div className="absolute top-3 right-3 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded-full">
           <MapPin className="w-3 h-3 inline mr-1" />
@@ -82,8 +92,8 @@ export const SwipeCard = ({ dog, className = "" }: SwipeCardProps) => {
         
         {/* Verified Badge */}
         {dog.isVerified && (
-          <div className="absolute top-3 left-3 bg-secondary text-secondary-foreground text-xs px-2 py-1 rounded-full">
-            <Shield className="w-3 h-3 inline mr-1" />
+          <div className={`absolute ${isBoosted ? 'top-12' : 'top-3'} left-3 bg-green-600 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1`}>
+            <Shield className="w-3 h-3" />
             Verified
           </div>
         )}
@@ -92,9 +102,14 @@ export const SwipeCard = ({ dog, className = "" }: SwipeCardProps) => {
       {/* Dog Info */}
       <div className="p-4 flex-1 overflow-y-auto">
         <div className="flex justify-between items-start mb-2">
-          <div>
-            <h2 className="text-2xl font-bold text-foreground">{dog.name}, {dog.age}</h2>
-            <p className="text-muted-foreground">{dog.breed}</p>
+          <div className="flex items-center gap-2">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
+                {dog.name}, {dog.age}
+                {isBoosted && <Crown className="w-5 h-5 text-primary" />}
+              </h2>
+              <p className="text-muted-foreground">{dog.breed}</p>
+            </div>
           </div>
           <div className={`text-sm font-bold px-3 py-1 rounded-full ${getEnergyColor(dog.energyLevel)}`}>
             <Zap className="w-3 h-3 inline mr-1" />

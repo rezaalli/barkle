@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { X, Heart, Star, SlidersHorizontal, MessageCircle } from "lucide-react";
+import { X, Heart, Star, SlidersHorizontal, MessageCircle, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwipeCardAdapter } from "./SwipeCardAdapter";
-import { FilterModal, FilterOptions } from "./FilterModal";
+import { AdvancedFiltersModal, FilterState } from "./premium/AdvancedFiltersModal";
+import { PaywallModal } from "./premium/PaywallModal";
 import { MatchModal } from "./MatchModal";
 import { BottomNavigation } from "./BottomNavigation";
 import { PullToRefresh } from "./PullToRefresh";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePremium } from "@/hooks/usePremium";
 import { useDiscovery } from "@/hooks/useDiscovery";
 import { useSwipe } from "@/hooks/useMatches";
 import { useDogs } from "@/hooks/useDogs";
@@ -18,17 +20,22 @@ import { toast } from "sonner";
 import buddyAvatar from "@/assets/buddy-avatar.jpg";
 
 export const Discovery = () => {
-  const { user } = useAuth();
+  const { user, isPremium } = useAuth();
   const navigate = useNavigate();
   const { dogs: discoverableDogs, loading: discoveryLoading, refreshDogs } = useDiscovery();
   const { dogs: userDogs } = useDogs();
   const { swipeOnDog } = useSwipe();
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [showPaywallModal, setShowPaywallModal] = useState(false);
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [matchedDog, setMatchedDog] = useState<any>(null);
   const [swipeDirection, setSwipeDirection] = useState<string>('');
   const [swipeLoading, setSwipeLoading] = useState(false);
+  const [filters, setFilters] = useState<FilterState>({
+    ageRange: [0, 15],
+    distance: 25
+  });
   
   const currentDog = discoverableDogs[currentDogIndex];
   const nextDog = discoverableDogs[currentDogIndex + 1];
@@ -119,19 +126,29 @@ export const Discovery = () => {
     }
   };
 
-  const handleApplyFilters = (filters: FilterOptions) => {
-    // Apply filters to the discovery results
+  const handleApplyFilters = (newFilters: FilterState) => {
+    if (!isPremium) {
+      setShowPaywallModal(true);
+      return;
+    }
+    
+    setFilters(newFilters);
     setShowFilterModal(false);
     
-    // For now, implement client-side filtering
-    // In a production app, this would be server-side for better performance
-    
-    toast.success("Filters Applied", {
-      description: "Finding pups that match your preferences!"
+    toast.success("Advanced Filters Applied", {
+      description: "Finding pups that match your detailed preferences!"
     });
     
     // Refresh with new filters
     refreshDogs();
+  };
+
+  const handleFilterClick = () => {
+    if (!isPremium) {
+      setShowPaywallModal(true);
+      return;
+    }
+    setShowFilterModal(true);
   };
 
   const handleSendMessage = () => {
@@ -193,8 +210,14 @@ export const Discovery = () => {
             <h1 className="text-xl font-bold text-foreground ml-2">Barkle</h1>
           </div>
           <div className="flex space-x-3">
-            <Button variant="ghost" size="icon" onClick={() => setShowFilterModal(true)} className="rounded-full">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleFilterClick}
+              className={`rounded-full ${isPremium ? 'text-primary' : ''}`}
+            >
               <SlidersHorizontal className="w-5 h-5" />
+              {isPremium && <Crown className="w-3 h-3 absolute -top-1 -right-1" />}
             </Button>
             <Button variant="ghost" size="icon" className="rounded-full relative">
               <MessageCircle className="w-5 h-5" />
@@ -285,7 +308,18 @@ export const Discovery = () => {
 
         <BottomNavigation />
 
-        <FilterModal isOpen={showFilterModal} onClose={() => setShowFilterModal(false)} onApplyFilters={handleApplyFilters} />
+        <AdvancedFiltersModal 
+          isOpen={showFilterModal} 
+          onClose={() => setShowFilterModal(false)} 
+          onApplyFilters={handleApplyFilters}
+          currentFilters={filters}
+        />
+        
+        <PaywallModal 
+          isOpen={showPaywallModal}
+          onClose={() => setShowPaywallModal(false)}
+          feature="Advanced Filters"
+        />
 
         <MatchModal isOpen={showMatchModal} matchedDog={matchedDog} onSendMessage={handleSendMessage} onKeepSwiping={handleKeepSwiping} />
       </div>

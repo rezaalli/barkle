@@ -29,9 +29,10 @@ interface DiscoverableDog {
 interface SwipeCardAdapterProps {
   dog: DiscoverableDog;
   className?: string;
+  isBoosted?: boolean;
 }
 
-export const SwipeCardAdapter = ({ dog, className }: SwipeCardAdapterProps) => {
+export const SwipeCardAdapter = ({ dog, className, isBoosted = false }: SwipeCardAdapterProps) => {
   // Convert DiscoverableDog to DogProfile format
   const adaptedDog: DogProfile = {
     id: dog.id,
@@ -49,5 +50,5 @@ export const SwipeCardAdapter = ({ dog, className }: SwipeCardAdapterProps) => {
     ownerId: dog.owner_id,
   };
 
-  return <SwipeCard dog={adaptedDog} className={className} />;
+  return <SwipeCard dog={adaptedDog} className={className} isBoosted={isBoosted} />;
 };

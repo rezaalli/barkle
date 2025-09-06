@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Settings, ShieldCheck, Crown, Star, Check, Flag, FileText, MapPin, HelpCircle, Mail, LogOut, Camera, ChevronRight, X, CheckCircle, Clock, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Settings, ShieldCheck, Crown, Star, Check, Flag, FileText, MapPin, HelpCircle, Mail, LogOut, Camera, ChevronRight, X, CheckCircle, Clock, TriangleAlert, Zap, Plus } from "lucide-react";
 import { MobileHeader } from "@/components/MobileHeader";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Button } from "@/components/ui/button";
@@ -8,16 +8,30 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { BoostModal } from "@/components/premium/BoostModal";
+import { usePremium } from "@/hooks/usePremium";
+import { useDogs } from "@/hooks/useDogs";
 import buddyAvatar from "@/assets/buddy-avatar.jpg";
+import dogProfileMain from "@/assets/dog-profile-main.jpg";
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { isPremium, boosts_remaining } = usePremium();
+  const { dogs } = useDogs();
   const [safetyCheckins, setSafetyCheckins] = useState(true);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [checkinModalOpen, setCheckinModalOpen] = useState(false);
+  const [selectedDog, setSelectedDog] = useState<any>(null);
+  const [showBoostModal, setShowBoostModal] = useState(false);
 
   const handleBack = () => {
     navigate(-1);
+  };
+
+  const handleBoostDog = (dog: any) => {
+    setSelectedDog(dog);
+    setShowBoostModal(true);
   };
 
   const MenuButton = ({ icon: Icon, title, subtitle, badge, onClick, variant = "default" }: {
@@ -124,67 +138,131 @@ export default function Profile() {
           </Card>
 
           {/* Premium Section */}
-          <Card className="border-accent bg-gradient-to-r from-accent/10 to-primary/10">
-            <CardHeader className="bg-gradient-warm text-white border-b border-accent">
-              <CardTitle className="flex items-center">
-                <Crown className="w-5 h-5 mr-2" />
-                Barkle Premium
+          <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10">
+            <CardHeader className="bg-gradient-to-r from-primary to-primary/80 text-white border-b">
+              <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <Crown className="w-5 h-5 mr-2" />
+                  {isPremium ? 'Barkle Premium' : 'Upgrade to Premium'}
+                </div>
+                {isPremium && (
+                  <Badge variant="secondary" className="bg-white/20 text-white">
+                    Active
+                  </Badge>
+                )}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 bg-card">
-              <div className="flex items-center justify-between mb-3">
+              {isPremium ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-semibold text-foreground">Premium Active</h4>
+                      <p className="text-sm text-muted-foreground">Enjoy all premium features</p>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => navigate('/premium')}
+                      className="flex items-center gap-2"
+                    >
+                      <Crown className="h-4 w-4" />
+                      Manage
+                    </Button>
+                  </div>
+                  
+                  {/* Monthly Boosts */}
+                  <div className="bg-muted/50 rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <Zap className="h-4 w-4 text-primary" />
+                        <span className="font-medium">Monthly Boosts</span>
+                      </div>
+                      <Badge variant="outline">
+                        {boosts_remaining || 0} left
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Boost your dogs to appear first in Discovery for 30 minutes
+                    </p>
+                    
+                    {/* Dogs List with Boost Actions */}
+                    <div className="space-y-2">
+                      {dogs.slice(0, 2).map((dog, index) => (
+                        <div key={dog.id} className="flex items-center justify-between p-2 bg-background rounded border">
+                          <div className="flex items-center gap-3">
+                            <img 
+                              src={Array.isArray(dog.photos) && dog.photos.length > 0 
+                                ? (typeof dog.photos[0] === 'string' ? dog.photos[0] : dog.photos[0]?.photo_url) 
+                                : dogProfileMain} 
+                              alt={dog.name}
+                              className="w-10 h-10 rounded-full object-cover"
+                            />
+                            <div>
+                              <p className="font-medium text-sm">{dog.name}</p>
+                              <p className="text-xs text-muted-foreground">{dog.breed}</p>
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleBoostDog(dog)}
+                            disabled={(boosts_remaining || 0) === 0}
+                            className="h-8 px-3"
+                          >
+                            <Zap className="h-3 w-3 mr-1" />
+                            Boost
+                          </Button>
+                        </div>
+                      ))}
+                      {dogs.length > 2 && (
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => navigate('/premium')}
+                          className="w-full text-xs"
+                        >
+                          <Plus className="h-3 w-3 mr-1" />
+                          View all dogs
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
                 <div>
-                  <h4 className="font-semibold text-foreground">Upgrade to Premium</h4>
-                  <p className="text-sm text-muted-foreground">Unlock exclusive features for better matches</p>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h4 className="font-semibold text-foreground">Upgrade to Premium</h4>
+                      <p className="text-sm text-muted-foreground">Unlock exclusive features for better matches</p>
+                    </div>
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-r from-primary to-primary/80 flex items-center justify-center">
+                      <Star className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2 mb-4">
+                    {[
+                      "Advanced filters & compatibility",
+                      "See who liked you", 
+                      "1 free boost per month",
+                      "Verified badges & priority",
+                      "Exclusive partner discounts"
+                    ].map((feature, index) => (
+                      <div key={index} className="flex items-center text-sm text-muted-foreground">
+                        <Check className="w-4 h-4 text-primary mr-2" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <Button 
+                    className="w-full bg-gradient-to-r from-primary to-primary/80 text-white font-semibold"
+                    onClick={() => navigate('/premium')}
+                  >
+                    Upgrade Now - $9.99/month
+                  </Button>
                 </div>
-                <div className="w-12 h-12 rounded-full bg-gradient-warm flex items-center justify-center">
-                  <Star className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              
-              <div className="space-y-2 mb-4">
-                {[
-                  "Unlimited super likes",
-                  "Advanced breed filters", 
-                  "AI-powered pickup lines",
-                  "Pet store & service discounts",
-                  "Exclusive community events"
-                ].map((feature, index) => (
-                  <div key={index} className="flex items-center text-sm text-muted-foreground">
-                    <Check className="w-4 h-4 text-secondary mr-2" />
-                    <span>{feature}</span>
-                  </div>
-                ))}
-              </div>
-              
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
-                <div className="flex items-center mb-2">
-                  <Star className="w-4 h-4 text-green-600 mr-2" />
-                  <span className="font-semibold text-green-800 text-sm">Partner Discounts</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 bg-orange-500 rounded-full mr-1"></div>
-                    <span className="text-muted-foreground">20% off PetSmart</span>
-                  </div>
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full mr-1"></div>
-                    <span className="text-muted-foreground">15% off grooming</span>
-                  </div>
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 bg-red-500 rounded-full mr-1"></div>
-                    <span className="text-muted-foreground">10% off vet visits</span>
-                  </div>
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full mr-1"></div>
-                    <span className="text-muted-foreground">Free delivery</span>
-                  </div>
-                </div>
-              </div>
-              
-              <Button className="w-full bg-gradient-warm text-white font-semibold shadow-md hover:opacity-90">
-                Upgrade Now - $9.99/month
-              </Button>
+              )}
             </CardContent>
           </Card>
 
@@ -295,6 +373,21 @@ export default function Profile() {
       </main>
 
       <BottomNavigation />
+
+      {/* Boost Modal */}
+      {selectedDog && (
+        <BoostModal 
+          isOpen={showBoostModal}
+          onClose={() => setShowBoostModal(false)}
+        dog={{
+          id: selectedDog.id,
+          name: selectedDog.name,
+          photos: Array.isArray(selectedDog.photos) && selectedDog.photos.length > 0 
+            ? selectedDog.photos.map(p => typeof p === 'string' ? p : p?.photo_url || dogProfileMain)
+            : [dogProfileMain]
+        }}
+        />
+      )}
 
       {/* Safety Check-in Modal */}
       <Dialog open={checkinModalOpen} onOpenChange={setCheckinModalOpen}>

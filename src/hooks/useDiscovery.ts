@@ -160,11 +160,22 @@ export const useDiscovery = () => {
           processedDogs.push(dog);
         });
 
-        // Sort by distance if available, otherwise by created date
+        // Sort by boost status first, then distance/created date
         processedDogs.sort((a, b) => {
+          // Check if dogs are boosted (placeholder logic - in real app would check boost redemptions)
+          const aIsBoosted = false; // TODO: Check actual boost status from user_perk_redemptions
+          const bIsBoosted = false; // TODO: Check actual boost status from user_perk_redemptions
+          
+          // Boosted dogs come first
+          if (aIsBoosted && !bIsBoosted) return -1;
+          if (!aIsBoosted && bIsBoosted) return 1;
+          
+          // Then sort by distance if available
           if (a.distance && b.distance) {
             return a.distance - b.distance;
           }
+          
+          // Finally by created date (newest first)
           return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         });
 
