@@ -1,20 +1,23 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, SlidersHorizontal, Search, ChevronDown } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal, Search, ChevronDown, Eye, Heart, Crown, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MatchCard } from "./MatchCard";
 import { MatchStats } from "./MatchStats";
 import { MatchFilters } from "./MatchFilters";
 import { BottomNavigation } from "./BottomNavigation";
 import { AuthDebugBadge } from "./AuthDebugBadge";
+import { WhoLikedYouTab } from "./premium/WhoLikedYouTab";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMatchesWithProfiles } from "@/hooks/useMatchesWithProfiles";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
 export const Matches = () => {
-  const { user, loading: authLoading } = useAuth();
+  const { user, isPremium, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState<'new' | 'recent' | 'all'>('new');
+  const [activeTab, setActiveTab] = useState<'matches' | 'liked'>('matches');
   const { matches, stats, loading, error, refreshMatches } = useMatchesWithProfiles();
 
   // Show auth gate inline instead of redirecting
@@ -136,91 +139,118 @@ export const Matches = () => {
       {/* Stats Header */}
       <MatchStats stats={stats} />
 
-      {/* Filter Tabs */}
-      <MatchFilters 
-        activeFilter={activeFilter} 
-        onFilterChange={setActiveFilter} 
-      />
+      {/* Main Tabs */}
+      <div className="px-4 pt-4">
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'matches' | 'liked')} className="space-y-4">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="matches" className="flex items-center gap-2">
+              <Heart className="h-4 w-4" />
+              Your Matches
+            </TabsTrigger>
+            <TabsTrigger value="liked" className="flex items-center gap-2">
+              <Eye className="h-4 w-4" />
+              Liked You
+              {isPremium && <Crown className="h-3 w-3" />}
+            </TabsTrigger>
+          </TabsList>
 
-      {/* Matches List */}
-      <main className="px-4 py-2 pb-20">
-        {filteredMatches.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
-              <Search className="w-8 h-8 text-muted-foreground" />
+          <TabsContent value="matches" className="space-y-4">
+            {/* Filter Tabs */}
+            <MatchFilters 
+              activeFilter={activeFilter} 
+              onFilterChange={setActiveFilter} 
+            />
+
+            {/* Matches List */}
+            <div className="pb-16">
+              {filteredMatches.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
+                    <Search className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">No matches found</h3>
+                  <p className="text-muted-foreground text-sm">
+                    {activeFilter === 'new' && "You don't have any new matches yet."}
+                    {activeFilter === 'recent' && "No recent conversations found."}
+                    {activeFilter === 'all' && "Start swiping to find your pup some friends!"}
+                  </p>
+                  <Button 
+                    className="mt-4" 
+                    onClick={() => navigate('/discover')}
+                  >
+                    Start Discovering
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  {filteredMatches.map((match) => {
+                    // Convert to expected format for MatchCard
+                    const adaptedMatch = {
+                      id: match.id,
+                      profile: {
+                        id: match.matched_dog.id,
+                        name: match.matched_dog.name,
+                        breed: match.matched_dog.breed,
+                        age: match.matched_dog.age,
+                        bio: match.matched_dog.bio || '',
+                        photo: match.matched_dog.photos[0]?.photo_url || '',
+                        distance: 0, // We'll calculate this later
+                        isOnline: false, // We'll implement this later
+                        lastSeen: undefined,
+                      },
+                      matchedAt: new Date(match.created_at),
+                      lastMessageAt: match.latest_message ? new Date(match.latest_message.created_at) : undefined,
+                      isNewMatch: new Date(match.created_at) > new Date(Date.now() - 24 * 60 * 60 * 1000),
+                      hasUnreadMessages: match.unread_count > 0,
+                      messageCount: match.unread_count,
+                      status: match.has_playdate ? 'playdate_scheduled' as const : 
+                              match.latest_message ? 'chatting' as const :
+                              match.is_super_match ? 'super_like' as const : 'new' as const,
+                      playdateInfo: match.has_playdate ? {
+                        scheduledFor: new Date(),
+                        location: '',
+                        status: 'pending' as const
+                      } : undefined,
+                      isSuperLike: match.is_super_match
+                    };
+
+                    return (
+                      <MatchCard
+                        key={match.id}
+                        match={adaptedMatch}
+                        onMessage={handleMessage}
+                        onSchedulePlaydate={handleSchedulePlaydate}
+                        onViewPlaydate={handleViewPlaydate}
+                      />
+                    );
+                  })}
+
+                  {/* Load More Button */}
+                  {filteredMatches.length >= 5 && (
+                    <div className="text-center py-4">
+                      <Button 
+                        variant="ghost" 
+                        onClick={handleLoadMore}
+                        className="text-primary font-medium"
+                      >
+                        Load More Matches
+                        <ChevronDown className="w-4 h-4 ml-1" />
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">No matches found</h3>
-            <p className="text-muted-foreground text-sm">
-              {activeFilter === 'new' && "You don't have any new matches yet."}
-              {activeFilter === 'recent' && "No recent conversations found."}
-              {activeFilter === 'all' && "Start swiping to find your pup some friends!"}
-            </p>
-            <Button 
-              className="mt-4" 
-              onClick={() => navigate('/discover')}
-            >
-              Start Discovering
-            </Button>
-          </div>
-        ) : (
-          <>
-            {filteredMatches.map((match) => {
-              // Convert to expected format for MatchCard
-              const adaptedMatch = {
-                id: match.id,
-                profile: {
-                  id: match.matched_dog.id,
-                  name: match.matched_dog.name,
-                  breed: match.matched_dog.breed,
-                  age: match.matched_dog.age,
-                  bio: match.matched_dog.bio || '',
-                  photo: match.matched_dog.photos[0]?.photo_url || '',
-                  distance: 0, // We'll calculate this later
-                  isOnline: false, // We'll implement this later
-                  lastSeen: undefined,
-                },
-                matchedAt: new Date(match.created_at),
-                lastMessageAt: match.latest_message ? new Date(match.latest_message.created_at) : undefined,
-                isNewMatch: new Date(match.created_at) > new Date(Date.now() - 24 * 60 * 60 * 1000),
-                hasUnreadMessages: match.unread_count > 0,
-                messageCount: match.unread_count,
-                status: match.has_playdate ? 'playdate_scheduled' as const : 
-                        match.latest_message ? 'chatting' as const :
-                        match.is_super_match ? 'super_like' as const : 'new' as const,
-                playdateInfo: match.has_playdate ? {
-                  scheduledFor: new Date(),
-                  location: '',
-                  status: 'pending' as const
-                } : undefined,
-                isSuperLike: match.is_super_match
-              };
+          </TabsContent>
 
-              return (
-                <MatchCard
-                  key={match.id}
-                  match={adaptedMatch}
-                  onMessage={handleMessage}
-                  onSchedulePlaydate={handleSchedulePlaydate}
-                  onViewPlaydate={handleViewPlaydate}
-                />
-              );
-            })}
+          <TabsContent value="liked" className="pb-16">
+            <WhoLikedYouTab />
+          </TabsContent>
+        </Tabs>
+      </div>
 
-            {/* Load More Button */}
-            {filteredMatches.length >= 5 && (
-              <div className="text-center py-4">
-                <Button 
-                  variant="ghost" 
-                  onClick={handleLoadMore}
-                  className="text-primary font-medium"
-                >
-                  Load More Matches
-                  <ChevronDown className="w-4 h-4 ml-1" />
-                </Button>
-              </div>
-            )}
-          </>
-        )}
+      {/* Main content wrapper */}
+      <main className="px-4 py-2 pb-20">
       </main>
 
       <BottomNavigation />

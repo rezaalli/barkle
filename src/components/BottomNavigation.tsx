@@ -10,7 +10,6 @@ const navItems = [
   { id: 'discover', label: 'Discover', icon: Heart, path: '/discover' },
   { id: 'matches', label: 'Matches', icon: MessageCircle, path: '/matches' },
   { id: 'playdates', label: 'Playdates', icon: Calendar, path: '/playdates' },
-  { id: 'premium', label: 'Premium', icon: Crown, path: '/premium', requiresPremium: false },
   { id: 'profile', label: 'Profile', icon: User, path: '/profile' },
 ];
 
@@ -44,13 +43,10 @@ export const BottomNavigation = ({ activeTab }: BottomNavigationProps) => {
               isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Icon className={`w-5 h-5 ${item.id === 'premium' && isPremium ? 'text-primary' : ''}`} />
+            <Icon className="w-5 h-5" />
             <span className={`text-xs mt-1 ${isActive ? 'font-medium' : ''}`}>
               {item.label}
             </span>
-            {item.id === 'premium' && isPremium && (
-              <div className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-primary rounded-full" />
-            )}
           </button>
         );
       })}

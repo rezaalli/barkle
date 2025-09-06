@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Settings, ShieldCheck, Crown, Star, Check, Flag, FileText, MapPin, HelpCircle, Mail, LogOut, Camera, ChevronRight, X, CheckCircle, Clock, TriangleAlert, Zap, Plus } from "lucide-react";
+import { ArrowLeft, Settings, ShieldCheck, Crown, Star, Check, Flag, FileText, MapPin, HelpCircle, Mail, LogOut, Camera, ChevronRight, X, CheckCircle, Clock, TriangleAlert, Zap, Plus, Gift, Calendar, ExternalLink, Copy } from "lucide-react";
 import { MobileHeader } from "@/components/MobileHeader";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { Button } from "@/components/ui/button";
@@ -12,18 +12,23 @@ import { Badge } from "@/components/ui/badge";
 import { BoostModal } from "@/components/premium/BoostModal";
 import { usePremium } from "@/hooks/usePremium";
 import { useDogs } from "@/hooks/useDogs";
+import { useThirdPartyOffers } from "@/hooks/useThirdPartyOffers";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
 import buddyAvatar from "@/assets/buddy-avatar.jpg";
 import dogProfileMain from "@/assets/dog-profile-main.jpg";
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { isPremium, boosts_remaining } = usePremium();
+  const { isPremium, boosts_remaining, subscribed, subscription_end } = usePremium();
   const { dogs } = useDogs();
+  const { offers, redeemOffer } = useThirdPartyOffers();
   const [safetyCheckins, setSafetyCheckins] = useState(true);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [checkinModalOpen, setCheckinModalOpen] = useState(false);
   const [selectedDog, setSelectedDog] = useState<any>(null);
   const [showBoostModal, setShowBoostModal] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const handleBack = () => {
     navigate(-1);
@@ -32,6 +37,34 @@ export default function Profile() {
   const handleBoostDog = (dog: any) => {
     setSelectedDog(dog);
     setShowBoostModal(true);
+  };
+
+  const handleCopyPromoCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      toast.success('Promo code copied to clipboard!');
+      setTimeout(() => setCopiedCode(null), 2000);
+    } catch (err) {
+      toast.error('Failed to copy promo code');
+    }
+  };
+
+  const handleRedeemOffer = async (offerId: string, partnerUrl?: string) => {
+    try {
+      await redeemOffer(offerId);
+      toast.success('Offer redeemed! Opening partner site...');
+      if (partnerUrl) {
+        window.open(partnerUrl, '_blank');
+      }
+    } catch (error) {
+      toast.error('Failed to redeem offer');
+    }
+  };
+
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString();
   };
 
   const MenuButton = ({ icon: Icon, title, subtitle, badge, onClick, variant = "default" }: {
@@ -155,78 +188,169 @@ export default function Profile() {
             <CardContent className="p-4 bg-card">
               {isPremium ? (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between mb-4">
                     <div>
                       <h4 className="font-semibold text-foreground">Premium Active</h4>
-                      <p className="text-sm text-muted-foreground">Enjoy all premium features</p>
+                      <p className="text-sm text-muted-foreground">
+                        Expires: {formatDate(subscription_end)}
+                      </p>
                     </div>
-                    <Button 
-                      variant="outline" 
-                      onClick={() => navigate('/premium')}
-                      className="flex items-center gap-2"
-                    >
-                      <Crown className="h-4 w-4" />
-                      Manage
-                    </Button>
                   </div>
-                  
-                  {/* Monthly Boosts */}
-                  <div className="bg-muted/50 rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <Zap className="h-4 w-4 text-primary" />
-                        <span className="font-medium">Monthly Boosts</span>
-                      </div>
-                      <Badge variant="outline">
-                        {boosts_remaining || 0} left
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mb-3">
-                      Boost your dogs to appear first in Discovery for 30 minutes
-                    </p>
-                    
-                    {/* Dogs List with Boost Actions */}
-                    <div className="space-y-2">
-                      {dogs.slice(0, 2).map((dog, index) => (
-                        <div key={dog.id} className="flex items-center justify-between p-2 bg-background rounded border">
-                          <div className="flex items-center gap-3">
-                            <img 
-                              src={Array.isArray(dog.photos) && dog.photos.length > 0 
-                                ? (typeof dog.photos[0] === 'string' ? dog.photos[0] : dog.photos[0]?.photo_url) 
-                                : dogProfileMain} 
-                              alt={dog.name}
-                              className="w-10 h-10 rounded-full object-cover"
-                            />
-                            <div>
-                              <p className="font-medium text-sm">{dog.name}</p>
-                              <p className="text-xs text-muted-foreground">{dog.breed}</p>
-                            </div>
+
+                  {/* Premium Tabs */}
+                  <Tabs defaultValue="boosts" className="space-y-4">
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="boosts" className="flex items-center gap-1">
+                        <Zap className="h-3 w-3" />
+                        <span className="hidden sm:inline">Boosts</span>
+                      </TabsTrigger>
+                      <TabsTrigger value="perks" className="flex items-center gap-1">
+                        <Gift className="h-3 w-3" />
+                        <span className="hidden sm:inline">Perks</span>
+                      </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="boosts">
+                      {/* Monthly Boosts */}
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <Zap className="h-4 w-4 text-primary" />
+                            <span className="font-medium">Monthly Boosts</span>
                           </div>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleBoostDog(dog)}
-                            disabled={(boosts_remaining || 0) === 0}
-                            className="h-8 px-3"
-                          >
-                            <Zap className="h-3 w-3 mr-1" />
-                            Boost
-                          </Button>
+                          <Badge variant="outline">
+                            {boosts_remaining || 0} left
+                          </Badge>
                         </div>
-                      ))}
-                      {dogs.length > 2 && (
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          onClick={() => navigate('/premium')}
-                          className="w-full text-xs"
-                        >
-                          <Plus className="h-3 w-3 mr-1" />
-                          View all dogs
-                        </Button>
-                      )}
-                    </div>
-                  </div>
+                        <p className="text-xs text-muted-foreground mb-3">
+                          Boost your dogs to appear first in Discovery for 30 minutes
+                        </p>
+                        
+                        {/* Dogs List with Boost Actions */}
+                        <div className="space-y-2">
+                          {dogs.slice(0, 2).map((dog, index) => (
+                            <div key={dog.id} className="flex items-center justify-between p-2 bg-background rounded border">
+                              <div className="flex items-center gap-3">
+                                <img 
+                                  src={Array.isArray(dog.photos) && dog.photos.length > 0 
+                                    ? (typeof dog.photos[0] === 'string' ? dog.photos[0] : dog.photos[0]?.photo_url) 
+                                    : dogProfileMain} 
+                                  alt={dog.name}
+                                  className="w-10 h-10 rounded-full object-cover"
+                                />
+                                <div>
+                                  <p className="font-medium text-sm">{dog.name}</p>
+                                  <p className="text-xs text-muted-foreground">{dog.breed}</p>
+                                </div>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleBoostDog(dog)}
+                                disabled={(boosts_remaining || 0) === 0}
+                                className="h-8 px-3"
+                              >
+                                <Zap className="h-3 w-3 mr-1" />
+                                Boost
+                              </Button>
+                            </div>
+                          ))}
+                          {dogs.length > 2 && (
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              className="w-full text-xs"
+                            >
+                              <Plus className="h-3 w-3 mr-1" />
+                              View all dogs
+                            </Button>
+                          )}
+                        </div>
+                        
+                        {(boosts_remaining || 0) === 0 && (
+                          <p className="text-sm text-muted-foreground mt-4 p-3 bg-muted/50 rounded-lg">
+                            <Calendar className="h-4 w-4 inline mr-2" />
+                            Your boosts will reset on the 1st of next month
+                          </p>
+                        )}
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="perks" className="space-y-4">
+                      <div className="grid gap-4">
+                        {offers.map((offer) => (
+                          <Card key={offer.id} className="overflow-hidden">
+                            <CardContent className="p-0">
+                              <div className="flex">
+                                {offer.image_url && (
+                                  <div className="w-24 h-24 flex-shrink-0">
+                                    <img 
+                                      src={offer.image_url} 
+                                      alt={offer.partner_name}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                )}
+                                <div className="flex-1 p-4">
+                                  <div className="flex items-start justify-between gap-4">
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2 mb-2">
+                                        <h3 className="font-semibold text-sm">{offer.title}</h3>
+                                        <Badge variant="outline" className="text-xs">
+                                          {offer.category}
+                                        </Badge>
+                                      </div>
+                                      <p className="text-xs text-muted-foreground mb-2">
+                                        {offer.description}
+                                      </p>
+                                      <p className="text-sm font-medium text-primary">
+                                        {offer.discount_amount}
+                                      </p>
+                                      
+                                      {offer.promo_code && (
+                                        <div className="flex items-center gap-2 mt-2">
+                                          <code className="text-xs bg-muted px-2 py-1 rounded">
+                                            {offer.promo_code}
+                                          </code>
+                                          <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => handleCopyPromoCode(offer.promo_code!)}
+                                            className="h-6 px-2"
+                                          >
+                                            {copiedCode === offer.promo_code ? (
+                                              <Check className="h-3 w-3" />
+                                            ) : (
+                                              <Copy className="h-3 w-3" />
+                                            )}
+                                          </Button>
+                                        </div>
+                                      )}
+                                    </div>
+                                    
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleRedeemOffer(offer.id, offer.partner_url)}
+                                      className="flex-shrink-0"
+                                    >
+                                      <ExternalLink className="h-3 w-3 mr-1" />
+                                      Redeem
+                                    </Button>
+                                  </div>
+                                  
+                                  {offer.terms && (
+                                    <p className="text-xs text-muted-foreground mt-2 italic">
+                                      {offer.terms}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </TabsContent>
+                  </Tabs>
                 </div>
               ) : (
                 <div>
@@ -257,7 +381,10 @@ export default function Profile() {
                   
                   <Button 
                     className="w-full bg-gradient-to-r from-primary to-primary/80 text-white font-semibold"
-                    onClick={() => navigate('/premium')}
+                    onClick={() => {
+                      // TODO: Implement premium upgrade flow
+                      toast.info('Premium upgrade coming soon!');
+                    }}
                   >
                     Upgrade Now - $9.99/month
                   </Button>
