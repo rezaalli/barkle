@@ -169,14 +169,14 @@ export const AdvancedFiltersModal = ({
               <div className="space-y-2">
                 <Label>Breed</Label>
                 <Select 
-                  value={filters.breed || ''} 
-                  onValueChange={(value) => setFilters({...filters, breed: value || undefined})}
+                  value={filters.breed || undefined} 
+                  onValueChange={(value) => setFilters({...filters, breed: value === 'any' ? undefined : value})}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Any breed" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any breed</SelectItem>
+                    <SelectItem value="any">Any breed</SelectItem>
                     {POPULAR_BREEDS.map((breed) => (
                       <SelectItem key={breed} value={breed}>
                         {breed}
@@ -190,14 +190,14 @@ export const AdvancedFiltersModal = ({
               <div className="space-y-2">
                 <Label>Breed Group</Label>
                 <Select 
-                  value={filters.breedGroup || ''} 
-                  onValueChange={(value) => setFilters({...filters, breedGroup: value || undefined})}
+                  value={filters.breedGroup || undefined} 
+                  onValueChange={(value) => setFilters({...filters, breedGroup: value === 'any' ? undefined : value})}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Any breed group" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any breed group</SelectItem>
+                    <SelectItem value="any">Any breed group</SelectItem>
                     {BREED_GROUPS.map((group) => (
                       <SelectItem key={group} value={group}>
                         {group}
@@ -224,14 +224,14 @@ export const AdvancedFiltersModal = ({
               <div className="space-y-2">
                 <Label>Size</Label>
                 <Select 
-                  value={filters.size || ''} 
-                  onValueChange={(value) => setFilters({...filters, size: value as any || undefined})}
+                  value={filters.size || undefined} 
+                  onValueChange={(value) => setFilters({...filters, size: value === 'any' ? undefined : value as any})}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Any size" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any size</SelectItem>
+                    <SelectItem value="any">Any size</SelectItem>
                     <SelectItem value="small">Small (under 25 lbs)</SelectItem>
                     <SelectItem value="medium">Medium (25-60 lbs)</SelectItem>
                     <SelectItem value="large">Large (over 60 lbs)</SelectItem>
@@ -243,14 +243,14 @@ export const AdvancedFiltersModal = ({
               <div className="space-y-2">
                 <Label>Energy Level</Label>
                 <Select 
-                  value={filters.energyLevel || ''} 
-                  onValueChange={(value) => setFilters({...filters, energyLevel: value as any || undefined})}
+                  value={filters.energyLevel || undefined} 
+                  onValueChange={(value) => setFilters({...filters, energyLevel: value === 'any' ? undefined : value as any})}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Any energy level" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any energy level</SelectItem>
+                    <SelectItem value="any">Any energy level</SelectItem>
                     <SelectItem value="low">Low</SelectItem>
                     <SelectItem value="medium">Medium</SelectItem>
                     <SelectItem value="high">High</SelectItem>
@@ -289,14 +289,14 @@ export const AdvancedFiltersModal = ({
               <div className="space-y-2">
                 <Label>Recently Active</Label>
                 <Select 
-                  value={filters.recentlyActive || ''} 
-                  onValueChange={(value) => setFilters({...filters, recentlyActive: value || undefined})}
+                  value={filters.recentlyActive || undefined} 
+                  onValueChange={(value) => setFilters({...filters, recentlyActive: value === 'any' ? undefined : value})}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Any time" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any time</SelectItem>
+                    <SelectItem value="any">Any time</SelectItem>
                     <SelectItem value="24h">Last 24 hours</SelectItem>
                     <SelectItem value="3d">Last 3 days</SelectItem>
                     <SelectItem value="7d">Last week</SelectItem>
@@ -382,14 +382,14 @@ export const AdvancedFiltersModal = ({
               <div className="space-y-2">
                 <Label>Training Level</Label>
                 <Select 
-                  value={filters.trainingLevel || ''} 
-                  onValueChange={(value) => setFilters({...filters, trainingLevel: value || undefined})}
+                  value={filters.trainingLevel || undefined} 
+                  onValueChange={(value) => setFilters({...filters, trainingLevel: value === 'any' ? undefined : value})}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Any training level" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any training level</SelectItem>
+                    <SelectItem value="any">Any training level</SelectItem>
                     {TRAINING_LEVELS.map((level) => (
                       <SelectItem key={level} value={level}>
                         {level}
