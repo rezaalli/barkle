@@ -4,7 +4,6 @@ import { X, Heart, Star, SlidersHorizontal, MessageCircle, Crown } from "lucide-
 import { Button } from "@/components/ui/button";
 import { SwipeCardAdapter } from "./SwipeCardAdapter";
 import { FilterModal, FilterState } from "./FilterModal";
-import { PaywallModal } from "./premium/PaywallModal";
 import { MatchModal } from "./MatchModal";
 import { BottomNavigation } from "./BottomNavigation";
 import { PullToRefresh } from "./PullToRefresh";
@@ -28,7 +27,6 @@ export const Discovery = () => {
   const { swipeOnDog } = useSwipe();
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [showPaywallModal, setShowPaywallModal] = useState(false);
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [matchedDog, setMatchedDog] = useState<any>(null);
   const [swipeDirection, setSwipeDirection] = useState<string>('');
@@ -367,12 +365,6 @@ export const Discovery = () => {
           onClose={() => setShowFilterModal(false)} 
           onApplyFilters={handleApplyFilters}
           currentFilters={filters}
-        />
-        
-        <PaywallModal 
-          isOpen={showPaywallModal}
-          onClose={() => setShowPaywallModal(false)}
-          feature="Advanced Filters"
         />
 
         <MatchModal isOpen={showMatchModal} matchedDog={matchedDog} onSendMessage={handleSendMessage} onKeepSwiping={handleKeepSwiping} />

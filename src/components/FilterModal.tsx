@@ -116,11 +116,18 @@ export const FilterModal = ({
   };
 
   const handleAdvancedTabClick = (tabValue: string) => {
-    if (!isPremium) {
+    if (!isPremium && tabValue !== 'basic') {
       setShowPaywall(true);
       return;
     }
     setActiveTab(tabValue);
+  };
+
+  // Reset to basic tab when modal opens
+  const handleModalOpen = () => {
+    if (!isPremium) {
+      setActiveTab('basic');
+    }
   };
 
   const activeFiltersCount = Object.entries(filters).filter(([key, value]) => {
@@ -131,7 +138,10 @@ export const FilterModal = ({
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={onClose}>
+      <Dialog open={isOpen} onOpenChange={(open) => {
+        if (open) handleModalOpen();
+        else onClose();
+      }}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
           <DialogHeader className="flex flex-row items-center gap-2 border-b pb-4">
             <Filter className="h-5 w-5 text-primary" />
@@ -143,7 +153,13 @@ export const FilterModal = ({
             )}
           </DialogHeader>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1">
+            <Tabs value={activeTab} onValueChange={(value) => {
+              if (!isPremium && value !== 'basic') {
+                setShowPaywall(true);
+                return;
+              }
+              setActiveTab(value);
+            }} className="flex-1">
             <TabsList className="grid w-full grid-cols-4 mb-4">
               <TabsTrigger value="basic" className="text-xs">
                 <Filter className="h-3 w-3 mr-1" />
