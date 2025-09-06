@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { X, Heart, Star, SlidersHorizontal, MessageCircle, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwipeCardAdapter } from "./SwipeCardAdapter";
-import { AdvancedFiltersModal, FilterState } from "./premium/AdvancedFiltersModal";
+import { FilterModal, FilterState } from "./FilterModal";
 import { PaywallModal } from "./premium/PaywallModal";
 import { MatchModal } from "./MatchModal";
 import { BottomNavigation } from "./BottomNavigation";
@@ -119,16 +119,11 @@ export const Discovery = () => {
   };
 
   const handleApplyFilters = (newFilters: FilterState) => {
-    if (!isPremium) {
-      setShowPaywallModal(true);
-      return;
-    }
-    
     setFilters(newFilters);
     setShowFilterModal(false);
     
-    toast.success("Advanced Filters Applied", {
-      description: "Finding pups that match your detailed preferences!"
+    toast.success("Filters Applied", {
+      description: "Finding pups that match your preferences!"
     });
     
     // Refresh with new filters
@@ -136,10 +131,6 @@ export const Discovery = () => {
   };
 
   const handleFilterClick = () => {
-    if (!isPremium) {
-      setShowPaywallModal(true);
-      return;
-    }
     setShowFilterModal(true);
   };
 
@@ -371,7 +362,7 @@ export const Discovery = () => {
 
         <BottomNavigation />
 
-        <AdvancedFiltersModal 
+        <FilterModal 
           isOpen={showFilterModal} 
           onClose={() => setShowFilterModal(false)} 
           onApplyFilters={handleApplyFilters}
