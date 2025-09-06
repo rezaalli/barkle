@@ -93,7 +93,7 @@ const FiltersPage = () => {
   };
 
   const handleTabChange = (value: string) => {
-    if (!isPremium && value !== 'basic') {
+    if (!isPremium && value === 'advanced') {
       setShowPaywall(true);
       return;
     }
@@ -127,25 +127,15 @@ const FiltersPage = () => {
 
       <div className="p-4">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-6">
-            <TabsTrigger value="basic" className="text-xs">
-              <Filter className="h-3 w-3 mr-1" />
-              Basic
+          <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsTrigger value="basic" className="text-sm">
+              <Filter className="h-4 w-4 mr-2" />
+              Filters
             </TabsTrigger>
-            <TabsTrigger value="compatibility" className="text-xs">
-              <Heart className="h-3 w-3 mr-1" />
-              Match
-              {!isPremium && <Lock className="h-3 w-3 ml-1" />}
-            </TabsTrigger>
-            <TabsTrigger value="behavior" className="text-xs">
-              <Zap className="h-3 w-3 mr-1" />
-              Behavior
-              {!isPremium && <Lock className="h-3 w-3 ml-1" />}
-            </TabsTrigger>
-            <TabsTrigger value="logistics" className="text-xs">
-              <Clock className="h-3 w-3 mr-1" />
-              Logistics
-              {!isPremium && <Lock className="h-3 w-3 ml-1" />}
+            <TabsTrigger value="advanced" className="text-sm">
+              <Crown className="h-4 w-4 mr-2" />
+              Advanced Filters
+              {!isPremium && <Lock className="h-4 w-4 ml-2" />}
             </TabsTrigger>
           </TabsList>
 
@@ -237,8 +227,8 @@ const FiltersPage = () => {
               </div>
             </TabsContent>
 
-            {/* Premium tabs with paywall protection */}
-            <TabsContent value="compatibility" className="space-y-6">
+            {/* Advanced Filters Tab with all premium features */}
+            <TabsContent value="advanced" className="space-y-6">
               {isPremium ? (
                 <>
                   <div className="flex items-center gap-2 mb-4">
@@ -300,29 +290,6 @@ const FiltersPage = () => {
                       ))}
                     </div>
                   </div>
-                </>
-              ) : (
-                <div className="text-center py-12">
-                  <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Premium Feature</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Advanced compatibility matching requires premium access
-                  </p>
-                  <Button onClick={() => setShowPaywall(true)}>
-                    <Crown className="h-4 w-4 mr-2" />
-                    Upgrade to Premium
-                  </Button>
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="behavior" className="space-y-6">
-              {isPremium ? (
-                <>
-                  <div className="flex items-center gap-2 mb-4">
-                    <Crown className="h-4 w-4 text-primary" />
-                    <Badge variant="default" className="text-xs">Premium</Badge>
-                  </div>
 
                   {/* Training Level */}
                   <div className="space-y-2">
@@ -364,29 +331,6 @@ const FiltersPage = () => {
                         </div>
                       ))}
                     </div>
-                  </div>
-                </>
-              ) : (
-                <div className="text-center py-12">
-                  <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">Premium Feature</h3>
-                  <p className="text-muted-foreground mb-4">
-                    Advanced behavior filters require premium access
-                  </p>
-                  <Button onClick={() => setShowPaywall(true)}>
-                    <Crown className="h-4 w-4 mr-2" />
-                    Upgrade to Premium
-                  </Button>
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="logistics" className="space-y-6">
-              {isPremium ? (
-                <>
-                  <div className="flex items-center gap-2 mb-4">
-                    <Crown className="h-4 w-4 text-primary" />
-                    <Badge variant="default" className="text-xs">Premium</Badge>
                   </div>
 
                   {/* Meeting Preferences */}
@@ -457,7 +401,7 @@ const FiltersPage = () => {
                   <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-semibold mb-2">Premium Feature</h3>
                   <p className="text-muted-foreground mb-4">
-                    Advanced logistics filters require premium access
+                    Advanced filters require premium access
                   </p>
                   <Button onClick={() => setShowPaywall(true)}>
                     <Crown className="h-4 w-4 mr-2" />
