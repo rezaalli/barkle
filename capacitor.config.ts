@@ -8,22 +8,35 @@ const config: CapacitorConfig = {
     url: 'https://62459375-18c5-447e-8c31-06103d54b872.lovableproject.com?forceHideBadge=true',
     cleartext: true
   },
+  ios: {
+    contentInset: 'automatic',
+    scrollEnabled: true,
+    backgroundColor: '#ffffff'
+  },
+  android: {
+    backgroundColor: '#ffffff'
+  },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 3000,
+      launchShowDuration: 2000,
       launchAutoHide: true,
-      backgroundColor: "#FF6B6B",
+      backgroundColor: "#ffffff",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
-      showSpinner: true,
-      androidSpinnerStyle: "large",
-      iosSpinnerStyle: "small",
-      spinnerColor: "#ffffff",
+      showSpinner: false,
       splashFullScreen: true,
       splashImmersive: true,
-      layoutName: "launch_screen",
-      useDialog: true,
+      layoutName: "launch_screen"
     },
+    StatusBar: {
+      style: 'LIGHT_CONTENT',
+      backgroundColor: '#ffffff'
+    },
+    Keyboard: {
+      resize: 'body',
+      style: 'DARK',
+      resizeOnFullScreen: true
+    }
   },
 };
 

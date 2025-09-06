@@ -201,8 +201,8 @@ export const DogProfileEditor = ({ dogId, onComplete }: DogProfileEditorProps) =
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <main className="container mx-auto px-4 py-6 space-y-6 safe-area-bottom ios-scroll">
+        <form onSubmit={handleSubmit} className="space-y-6 pb-20">
           {/* Basic Information */}
           <Card>
             <CardHeader>

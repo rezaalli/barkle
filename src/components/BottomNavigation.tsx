@@ -30,7 +30,7 @@ export const BottomNavigation = ({ activeTab }: BottomNavigationProps) => {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-card border-t border-border px-1 py-2 flex justify-around">
+    <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-card border-t border-border px-1 py-2 flex justify-around safe-area-bottom z-50">
       {navItems.map((item) => {
         const Icon = item.icon;
         const isActive = currentActiveTab === item.id;

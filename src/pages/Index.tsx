@@ -53,27 +53,8 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
-      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Heart className="h-8 w-8 text-primary" />
-            <h1 className="text-2xl font-bold">Barkle</h1>
-          </div>
-          <div className="flex items-center space-x-4">
-            <span className="text-sm text-muted-foreground">
-              Welcome, {profile?.first_name}!
-            </span>
-            <NotificationCenter />
-            <Button variant="outline" size="sm" onClick={handleSignOut}>
-              <LogOut className="h-4 w-4 mr-2" />
-              Sign Out
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-8">
+    <div className="min-h-screen bg-background safe-area-top">
+      <main className="container mx-auto px-4 py-6 space-y-6 pb-24 ios-scroll">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Your Dogs */}
           <Card className="md:col-span-2">

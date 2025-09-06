@@ -9,7 +9,7 @@ interface MobileHeaderProps {
 
 export const MobileHeader = ({ title, onBack, showBack = true }: MobileHeaderProps) => {
   return (
-    <header className="px-4 py-3 bg-card border-b border-border flex items-center justify-between sticky top-0 z-10">
+    <header className="px-4 py-3 bg-card border-b border-border flex items-center justify-between sticky top-0 z-10 safe-area-top">
       {showBack ? (
         <Button variant="ghost" size="icon" onClick={onBack} className="text-foreground">
           <ArrowLeft className="w-5 h-5" />
