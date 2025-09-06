@@ -6,6 +6,7 @@ import { MatchCard } from "./MatchCard";
 import { MatchStats } from "./MatchStats";
 import { MatchFilters } from "./MatchFilters";
 import { BottomNavigation } from "./BottomNavigation";
+import { AuthDebugBadge } from "./AuthDebugBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMatchesWithProfiles } from "@/hooks/useMatchesWithProfiles";
 import { toast } from "sonner";
@@ -16,12 +17,8 @@ export const Matches = () => {
   const [activeFilter, setActiveFilter] = useState<'new' | 'recent' | 'all'>('new');
   const { matches, stats, loading, error, refreshMatches } = useMatchesWithProfiles();
 
-  // Redirect to auth if not logged in (only after auth is done loading)
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [authLoading, user, navigate]);
+  // Show auth gate inline instead of redirecting
+  const showAuthGate = !authLoading && !user;
 
   const filteredMatches = useMemo(() => {
     const now = new Date();
@@ -69,6 +66,20 @@ export const Matches = () => {
     refreshMatches();
   };
 
+  if (showAuthGate) {
+    return (
+      <div className="max-w-md mx-auto bg-background min-h-screen flex items-center justify-center p-4">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-foreground mb-2">Sign in to view matches</h2>
+          <p className="text-muted-foreground mb-6">See your connections and start conversations</p>
+          <Button onClick={() => navigate('/auth')} className="w-full">
+            Go to Sign In
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (authLoading || loading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -93,6 +104,7 @@ export const Matches = () => {
 
   return (
     <div className="max-w-md mx-auto bg-background min-h-screen relative">
+      <AuthDebugBadge />
       {/* Header */}
       <header className="px-4 py-3 bg-card border-b border-border flex items-center justify-between sticky top-0 z-10">
         <div className="flex items-center">

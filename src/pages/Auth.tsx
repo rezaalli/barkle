@@ -6,13 +6,18 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
+import { AuthDebugBadge } from '@/components/AuthDebugBadge';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Heart } from 'lucide-react';
+import { Heart, Mail } from 'lucide-react';
 
 const Auth = () => {
   const { user, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [guestMode, setGuestMode] = useState(false);
+  const [showResendVerification, setShowResendVerification] = useState(false);
+  const [lastSignUpEmail, setLastSignUpEmail] = useState('');
 
   // Redirect authenticated users
   useEffect(() => {
@@ -32,7 +37,13 @@ const Auth = () => {
     const { error } = await signIn(email, password);
     
     if (error) {
-      toast.error(error.message);
+      if (error.message.includes('Email not confirmed')) {
+        setShowResendVerification(true);
+        setLastSignUpEmail(email);
+        toast.error('Please verify your email before signing in.');
+      } else {
+        toast.error(error.message);
+      }
     } else {
       toast.success('Welcome back!');
       navigate('/');
@@ -66,14 +77,41 @@ const Auth = () => {
         toast.error(error.message);
       }
     } else {
+      setLastSignUpEmail(email);
+      setShowResendVerification(true);
       toast.success('Account created successfully! Please check your email to verify your account.');
     }
     
     setIsLoading(false);
   };
 
+  const handleResendVerification = async () => {
+    if (!lastSignUpEmail) return;
+    
+    setIsLoading(true);
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: lastSignUpEmail,
+    });
+    
+    if (error) {
+      toast.error('Failed to resend verification email');
+    } else {
+      toast.success('Verification email sent!');
+    }
+    setIsLoading(false);
+  };
+
+  const handleGuestMode = () => {
+    setGuestMode(true);
+    localStorage.setItem('guestMode', 'true');
+    toast.success('Continuing as guest - exploring with demo data');
+    navigate('/');
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-secondary/20 p-4">
+      <AuthDebugBadge />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-4">
@@ -177,6 +215,39 @@ const Auth = () => {
               </form>
             </TabsContent>
           </Tabs>
+
+          {/* Resend Verification Section */}
+          {showResendVerification && (
+            <div className="mt-4 p-4 bg-muted rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <Mail className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Email Verification Required</span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-3">
+                Check your email and click the verification link. Didn't receive it?
+              </p>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleResendVerification}
+                disabled={isLoading}
+                className="w-full"
+              >
+                {isLoading ? 'Sending...' : 'Resend Verification Email'}
+              </Button>
+            </div>
+          )}
+
+          {/* Guest Mode Section */}
+          <div className="mt-4">
+            <Button 
+              variant="ghost" 
+              onClick={handleGuestMode}
+              className="w-full text-muted-foreground"
+            >
+              Continue as Guest (Demo Mode)
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

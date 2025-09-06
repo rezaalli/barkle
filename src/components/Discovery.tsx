@@ -8,6 +8,7 @@ import { PaywallModal } from "./premium/PaywallModal";
 import { MatchModal } from "./MatchModal";
 import { BottomNavigation } from "./BottomNavigation";
 import { PullToRefresh } from "./PullToRefresh";
+import { AuthDebugBadge } from "./AuthDebugBadge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePremium } from "@/hooks/usePremium";
@@ -49,12 +50,8 @@ export const Discovery = () => {
     preventDefaultTouchmoveEvent: true,
   });
 
-  // Redirect to auth if not logged in (only after auth is done loading)
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [authLoading, user, navigate]);
+  // Show auth gate inline instead of redirecting
+  const showAuthGate = !authLoading && !user;
 
   // If user has no dogs, redirect to profile creation (only after dogs are done loading)
   useEffect(() => {
@@ -175,6 +172,20 @@ export const Discovery = () => {
     }
   }, [currentDogIndex, discoverableDogs.length, refreshDogs]);
 
+  if (showAuthGate) {
+    return (
+      <div className="max-w-md mx-auto bg-background min-h-screen flex items-center justify-center p-4">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-foreground mb-2">Sign in to discover dogs</h2>
+          <p className="text-muted-foreground mb-6">Connect with other dog owners in your area</p>
+          <Button onClick={() => navigate('/auth')} className="w-full">
+            Go to Sign In
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (authLoading || dogsLoading || discoveryLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -210,6 +221,7 @@ export const Discovery = () => {
   }
   return (
     <PullToRefresh onRefresh={refreshDogs}>
+      <AuthDebugBadge />
       <div className="max-w-md mx-auto bg-background min-h-screen relative">
         {/* Header */}
         <header className="px-4 py-3 bg-card border-b border-border flex items-center justify-between sticky top-0 z-10">
