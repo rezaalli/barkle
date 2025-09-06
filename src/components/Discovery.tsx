@@ -169,7 +169,7 @@ export const Discovery = () => {
 
   if (showAuthGate) {
     return (
-      <div className="max-w-md mx-auto bg-background min-h-screen flex items-center justify-center p-4">
+      <div className="max-w-md mx-auto bg-background min-h-screen flex items-center justify-center p-4 pb-20">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-foreground mb-2">Sign in to discover dogs</h2>
           <p className="text-muted-foreground mb-6">Connect with other dog owners in your area</p>
@@ -177,14 +177,18 @@ export const Discovery = () => {
             Go to Sign In
           </Button>
         </div>
+        <BottomNavigation />
       </div>
     );
   }
 
   if (authLoading || dogsLoading || discoveryLoading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      <div className="max-w-md mx-auto bg-background min-h-screen relative">
+        <div className="flex items-center justify-center h-screen pb-20">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        </div>
+        <BottomNavigation />
       </div>
     );
   }
@@ -192,7 +196,7 @@ export const Discovery = () => {
   // Inline empty state when user has no dogs
   if (!dogsLoading && user && userDogs.length === 0) {
     return (
-      <div className="max-w-md mx-auto bg-background min-h-screen flex items-center justify-center p-4">
+      <div className="max-w-md mx-auto bg-background min-h-screen flex items-center justify-center p-4 pb-20 relative">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-foreground mb-2">Create your dog profile</h2>
           <p className="text-muted-foreground mb-6">Add your pup to start discovering matches.</p>
@@ -200,32 +204,39 @@ export const Discovery = () => {
             Create Dog Profile
           </Button>
         </div>
+        <BottomNavigation />
       </div>
     );
   }
 
   if (discoveryError) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-foreground mb-2">We hit a snag</h2>
-          <p className="text-muted-foreground mb-4">{discoveryError}</p>
-          <Button onClick={refreshDogs}>Try again</Button>
+      <div className="max-w-md mx-auto bg-background min-h-screen relative">
+        <div className="flex items-center justify-center h-screen pb-20">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-foreground mb-2">We hit a snag</h2>
+            <p className="text-muted-foreground mb-4">{discoveryError}</p>
+            <Button onClick={refreshDogs}>Try again</Button>
+          </div>
         </div>
+        <BottomNavigation />
       </div>
     );
   }
 
   if (!currentDog) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-foreground mb-2">No more pups nearby!</h2>
-          <p className="text-muted-foreground mb-4">Try adjusting your filters or check back later.</p>
-          <Button onClick={refreshDogs}>
-            Refresh
-          </Button>
+      <div className="max-w-md mx-auto bg-background min-h-screen relative">
+        <div className="flex items-center justify-center h-screen pb-20">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-foreground mb-2">No more pups nearby!</h2>
+            <p className="text-muted-foreground mb-4">Try adjusting your filters or check back later.</p>
+            <Button onClick={refreshDogs}>
+              Refresh
+            </Button>
+          </div>
         </div>
+        <BottomNavigation />
       </div>
     );
   }
