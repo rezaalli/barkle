@@ -43,8 +43,9 @@ export interface FilterState {
 }
 
 const POPULAR_BREEDS = [
-  'Labrador Retriever', 'Golden Retriever', 'German Shepherd', 'Bulldog', 'Poodle',
-  'Beagle', 'Rottweiler', 'Yorkshire Terrier', 'Dachshund', 'Siberian Husky'
+  'Labrador Retriever', 'Golden Retriever', 'German Shepherd Dog', 'Bulldog', 'Poodle (Standard, Miniature, Toy)',
+  'Beagle', 'Rottweiler', 'Yorkshire Terrier', 'Dachshund', 'Siberian Husky', 'French Bulldog', 'Border Collie',
+  'Boston Terrier', 'Boxer', 'Chihuahua', 'Shih Tzu', 'Pomeranian', 'Australian Shepherd', 'Cocker Spaniel', 'Maltese'
 ];
 
 const BREED_GROUPS = [

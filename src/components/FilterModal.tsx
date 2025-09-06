@@ -33,7 +33,7 @@ export interface FilterOptions {
 const breedSizeOptions = ['Small (Under 25 lbs)', 'Medium (25-60 lbs)', 'Large (60+ lbs)', 'All Sizes'];
 const ageOptions = ['Puppy (< 1 year)', 'Young (1-3 years)', 'Adult (4-8 years)', 'Senior (9+ years)'];
 const energyLevelOptions = ['Low', 'Medium', 'High', 'Any'];
-const popularBreeds = ['🐕 Golden Retriever', '🐕‍🦺 Labrador', '🐺 German Shepherd', '🐕 Beagle', '🐩 Poodle', '🐕 Border Collie'];
+const popularBreeds = ['🐕 Golden Retriever', '🐕‍🦺 Labrador Retriever', '🐺 German Shepherd Dog', '🐕 Beagle', '🐩 Poodle (Standard, Miniature, Toy)', '🐕 Border Collie', '🐕 French Bulldog', '🐕 Bulldog', '🐕 Rottweiler', '🐕 Yorkshire Terrier', '🐕 Dachshund', '🐕 Siberian Husky', '🐕 Boxer', '🐕 Boston Terrier', '🐕 Chihuahua', '🐕 Shih Tzu', '🐕 Pomeranian', '🐕 Australian Shepherd', '🐕 Cocker Spaniel', '🐕 Maltese'];
 const personalityTraits = ['🐕 Dog Social', '👶 Kid Friendly', '🏊‍♂️ Water Lover', '🥎 Fetch Expert', '🧸 Gentle Giant', '🎾 Ball Obsessed', '🏃‍♂️ Adventure Buddy', '🛋️ Couch Potato'];
 const trainingLevels = ['Obedience Champion', 'Work in Progress', 'Puppy School Dropout'];
 const activities = ['Park Adventures', 'Beach Days', 'Hiking Trails', 'Indoor Playtime'];
