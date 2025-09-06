@@ -124,7 +124,7 @@ export const useMatchesWithProfiles = () => {
             )
           )
         `)
-        .or(`dog_1_id.in.(${dogIds.join(',')}),dog_2_id.in.(${dogIds.join(',')})`)
+        .or(`dog_1_id.in.(${dogIds.map(id => '"' + id + '"').join(',')}),dog_2_id.in.(${dogIds.map(id => '"' + id + '"').join(',')})`)
         .order('created_at', { ascending: false });
 
       if (matchError) throw matchError;
@@ -152,7 +152,7 @@ export const useMatchesWithProfiles = () => {
             .select('id', { count: 'exact' })
             .eq('match_id', match.id)
             .eq('is_read', false)
-            .not('sender_dog_id', 'in', `(${dogIds.join(',')})`);
+            .not('sender_dog_id', 'in', `(${dogIds.map(id => '"' + id + '"').join(',')})`);
 
           // Check if there's a scheduled playdate
           const { data: playdate } = await supabase

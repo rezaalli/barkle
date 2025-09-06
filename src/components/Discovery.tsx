@@ -22,7 +22,7 @@ import buddyAvatar from "@/assets/buddy-avatar.jpg";
 export const Discovery = () => {
   const { user, isPremium, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { dogs: discoverableDogs, loading: discoveryLoading, refreshDogs } = useDiscovery();
+  const { dogs: discoverableDogs, loading: discoveryLoading, refreshDogs, error: discoveryError } = useDiscovery();
   const { dogs: userDogs, loading: dogsLoading } = useDogs();
   const { swipeOnDog } = useSwipe();
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
@@ -179,6 +179,18 @@ export const Discovery = () => {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (discoveryError) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-foreground mb-2">We hit a snag</h2>
+          <p className="text-muted-foreground mb-4">{discoveryError}</p>
+          <Button onClick={refreshDogs}>Try again</Button>
+        </div>
       </div>
     );
   }

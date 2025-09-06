@@ -33,20 +33,27 @@ interface SwipeCardAdapterProps {
 }
 
 export const SwipeCardAdapter = ({ dog, className, isBoosted = false }: SwipeCardAdapterProps) => {
-  // Convert DiscoverableDog to DogProfile format
+  // Safely adapt DiscoverableDog to DogProfile format with fallbacks
+  const photosArr = (dog.photos ?? [])
+    .map((photo) => photo?.photo_url)
+    .filter((url): url is string => Boolean(url));
+  if (photosArr.length === 0) {
+    photosArr.push('/placeholder.svg');
+  }
+
   const adaptedDog: DogProfile = {
     id: dog.id,
     name: dog.name,
     age: dog.age,
     breed: dog.breed,
     bio: dog.bio || '',
-    photos: dog.photos.map(photo => photo.photo_url),
-    distance: dog.distance || 0,
+    photos: photosArr,
+    distance: typeof dog.distance === 'number' ? dog.distance : 0,
     energyLevel: dog.energy_level,
     size: dog.size,
     traits: dog.traits || [],
     favoriteTreats: dog.favorite_treats || '',
-    isVerified: dog.is_verified,
+    isVerified: !!dog.is_verified,
     ownerId: dog.owner_id,
   };
 

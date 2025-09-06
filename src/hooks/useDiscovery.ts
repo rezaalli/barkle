@@ -113,7 +113,8 @@ export const useDiscovery = () => {
         const swipedDogIds = swipedDogs?.map(swipe => swipe.swiped_dog_id) || [];
         
         if (swipedDogIds.length > 0) {
-          query = query.not('id', 'in', `(${swipedDogIds.join(',')})`);
+          const quotedIds = swipedDogIds.map((id: string) => `"${id}"`).join(',');
+          query = query.not('id', 'in', `(${quotedIds})`);
         }
       }
 
@@ -123,61 +124,45 @@ export const useDiscovery = () => {
 
       if (error) throw error;
 
-      // Process the data to group photos by dog
-      const processedDogs: DiscoverableDog[] = [];
-      const dogMap = new Map();
+      // Process data: ensure photos is always an array and compute distance
+      const processedDogs: DiscoverableDog[] = (dogsData || []).map((item: any) => {
+        const photosArray = Array.isArray(item.dog_photos)
+          ? item.dog_photos
+          : (item.dog_photos ? [item.dog_photos] : []);
 
-      dogsData?.forEach((item: any) => {
-        if (!dogMap.has(item.id)) {
-          dogMap.set(item.id, {
-            ...item,
-            photos: []
-          });
-        }
-        
-        const dog = dogMap.get(item.id);
-        if (item.dog_photos) {
-          dog.photos.push(item.dog_photos);
-        }
-      });
-
-      dogMap.forEach((dog) => {
-        // Sort photos by order_index and is_primary
-        dog.photos.sort((a: any, b: any) => {
+        const sortedPhotos = [...photosArray].sort((a: any, b: any) => {
           if (a.is_primary && !b.is_primary) return -1;
           if (!a.is_primary && b.is_primary) return 1;
-          return a.order_index - b.order_index;
+          return (a.order_index ?? 0) - (b.order_index ?? 0);
         });
 
+        const dog: DiscoverableDog = {
+          ...item,
+          photos: sortedPhotos,
+        };
+
         // Calculate distance if both user and dog have location
-        if (userLocation && dog.latitude && dog.longitude) {
+        if (userLocation && item.latitude && item.longitude) {
           dog.distance = calculateDistance(
-            userLocation.lat, 
-            userLocation.lng, 
-            dog.latitude, 
-            dog.longitude
+            userLocation.lat,
+            userLocation.lng,
+            item.latitude,
+            item.longitude
           );
         }
 
-        processedDogs.push(dog);
+        return dog;
       });
 
-      // Sort by boost status first, then distance/created date
+      // Sort boosted first (placeholder), then by distance, then by created date
       processedDogs.sort((a, b) => {
-        // Check if dogs are boosted (placeholder logic - in real app would check boost redemptions)
-        const aIsBoosted = false; // TODO: Check actual boost status from user_perk_redemptions
-        const bIsBoosted = false; // TODO: Check actual boost status from user_perk_redemptions
-        
-        // Boosted dogs come first
+        const aIsBoosted = false;
+        const bIsBoosted = false;
         if (aIsBoosted && !bIsBoosted) return -1;
         if (!aIsBoosted && bIsBoosted) return 1;
-        
-        // Then sort by distance if available
-        if (a.distance && b.distance) {
+        if (typeof a.distance === 'number' && typeof b.distance === 'number') {
           return a.distance - b.distance;
         }
-        
-        // Finally by created date (newest first)
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
 

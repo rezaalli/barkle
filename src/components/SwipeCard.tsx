@@ -11,13 +11,14 @@ interface SwipeCardProps {
 
 export const SwipeCard = ({ dog, className = "", isBoosted = false }: SwipeCardProps) => {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const photos = dog.photos && dog.photos.length > 0 ? dog.photos : ['/placeholder.svg'];
 
   const nextPhoto = () => {
-    setCurrentPhotoIndex((prev) => (prev + 1) % dog.photos.length);
+    setCurrentPhotoIndex((prev) => (prev + 1) % photos.length);
   };
 
   const prevPhoto = () => {
-    setCurrentPhotoIndex((prev) => (prev - 1 + dog.photos.length) % dog.photos.length);
+    setCurrentPhotoIndex((prev) => (prev - 1 + photos.length) % photos.length);
   };
 
   const getEnergyColor = (energy: string) => {
@@ -44,7 +45,7 @@ export const SwipeCard = ({ dog, className = "", isBoosted = false }: SwipeCardP
       <div className="relative h-[60%]">
         <div className="absolute inset-0">
           <img 
-            src={dog.photos[currentPhotoIndex]} 
+            src={photos[currentPhotoIndex]} 
             alt={`${dog.name} photo ${currentPhotoIndex + 1}`}
             className="w-full h-full object-cover"
           />
@@ -64,7 +65,7 @@ export const SwipeCard = ({ dog, className = "", isBoosted = false }: SwipeCardP
         
         {/* Photo Navigation Dots */}
         <div className="absolute top-3 left-0 right-0 flex justify-center space-x-1">
-          {dog.photos.map((_, index) => (
+          {photos.map((_, index) => (
             <div 
               key={index}
               className={`h-2 rounded-full transition-all ${
@@ -85,10 +86,12 @@ export const SwipeCard = ({ dog, className = "", isBoosted = false }: SwipeCardP
         )}
         
         {/* Distance Badge */}
-        <div className="absolute top-3 right-3 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded-full">
-          <MapPin className="w-3 h-3 inline mr-1" />
-          {dog.distance} miles away
-        </div>
+        {typeof dog.distance === 'number' && (
+          <div className="absolute top-3 right-3 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded-full">
+            <MapPin className="w-3 h-3 inline mr-1" />
+            {dog.distance} miles away
+          </div>
+        )}
         
         {/* Verified Badge */}
         {dog.isVerified && (
