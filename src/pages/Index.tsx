@@ -75,54 +75,6 @@ const Index = () => {
 
       <main className="container mx-auto px-4 py-8">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {/* Quick Actions */}
-          <Card className="md:col-span-2 lg:col-span-3">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Heart className="h-5 w-5" />
-                Quick Actions
-              </CardTitle>
-              <CardDescription>
-                Get started with finding your dog's perfect playmate
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <Link to="/discover">
-                  <Button className="w-full h-auto p-6 flex-col gap-2" variant="outline">
-                    <MapPin className="h-8 w-8" />
-                    <span className="font-medium">Discover Dogs</span>
-                    <span className="text-xs text-muted-foreground">Find nearby dogs</span>
-                  </Button>
-                </Link>
-                
-                <Link to="/matches">
-                  <Button className="w-full h-auto p-6 flex-col gap-2" variant="outline">
-                    <MessageCircle className="h-8 w-8" />
-                    <span className="font-medium">Messages</span>
-                    <span className="text-xs text-muted-foreground">Chat with matches</span>
-                  </Button>
-                </Link>
-                
-                <Link to="/playdates">
-                  <Button className="w-full h-auto p-6 flex-col gap-2" variant="outline">
-                    <Calendar className="h-8 w-8" />
-                    <span className="font-medium">Playdates</span>
-                    <span className="text-xs text-muted-foreground">Schedule meetups</span>
-                  </Button>
-                </Link>
-                
-                <Link to="/profile">
-                  <Button className="w-full h-auto p-6 flex-col gap-2" variant="outline">
-                    <Shield className="h-8 w-8" />
-                    <span className="font-medium">Profile</span>
-                    <span className="text-xs text-muted-foreground">Manage your dogs</span>
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Your Dogs */}
           <Card className="md:col-span-2">
             <CardHeader className="flex flex-row items-center justify-between">
