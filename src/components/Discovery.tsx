@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { X, Heart, Star, SlidersHorizontal, MessageCircle, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwipeCardAdapter } from "./SwipeCardAdapter";
-import { FilterModal, FilterState } from "./FilterModal";
 import { MatchModal } from "./MatchModal";
 import { BottomNavigation } from "./BottomNavigation";
 import { PullToRefresh } from "./PullToRefresh";
@@ -26,12 +25,9 @@ export const Discovery = () => {
   const { dogs: userDogs, loading: dogsLoading } = useDogs();
   const { swipeOnDog } = useSwipe();
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
-  const [showFilterModal, setShowFilterModal] = useState(false);
-  const [showMatchModal, setShowMatchModal] = useState(false);
-  const [matchedDog, setMatchedDog] = useState<any>(null);
   const [swipeDirection, setSwipeDirection] = useState<string>('');
   const [swipeLoading, setSwipeLoading] = useState(false);
-  const [filters, setFilters] = useState<FilterState>({
+  const [filters, setFilters] = useState<any>({
     ageRange: [0, 15],
     distance: 25
   });
@@ -116,7 +112,16 @@ export const Discovery = () => {
     }
   };
 
-  const handleApplyFilters = (newFilters: FilterState) => {
+  const handleApplyFilters = (newFilters: any) => {
+    setFilters(newFilters);
+    
+    toast.success("Filters Applied", {
+      description: "Finding pups that match your preferences!"
+    });
+    
+    // Refresh with new filters
+    refreshDogs();
+  };
     setFilters(newFilters);
     setShowFilterModal(false);
     
@@ -129,7 +134,7 @@ export const Discovery = () => {
   };
 
   const handleFilterClick = () => {
-    setShowFilterModal(true);
+    navigate('/filters');
   };
 
   const handleSendMessage = () => {

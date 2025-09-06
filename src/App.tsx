@@ -10,6 +10,7 @@ import Auth from "./pages/Auth";
 import OwnerVerification from "./pages/OwnerVerification";
 import PetHealthVerification from "./pages/PetHealthVerification";
 import Discovery from "./pages/Discovery";
+import Filters from "./pages/Filters";
 import Matches from "./pages/Matches";
 import ChatConversation from "./pages/ChatConversation";
 import Playdates from "./pages/Playdates";
@@ -47,6 +48,7 @@ const App = () => {
             <Route path="/owner-verification" element={<OwnerVerification />} />
             <Route path="/health-verification" element={<PetHealthVerification />} />
             <Route path="/discover" element={<Discovery />} />
+            <Route path="/filters" element={<Filters />} />
             <Route path="/matches" element={<Matches />} />
             <Route path="/playdates" element={<Playdates />} />
             <Route path="/profile" element={<Profile />} />
