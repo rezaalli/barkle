@@ -9,7 +9,7 @@ import { PullToRefresh } from "./PullToRefresh";
 import { AuthDebugBadge } from "./AuthDebugBadge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePremium } from "@/hooks/usePremium";
+
 import { useDiscovery } from "@/hooks/useDiscovery";
 import { useSwipe } from "@/hooks/useMatches";
 import { useDogs } from "@/hooks/useDogs";
@@ -25,6 +25,8 @@ export const Discovery = () => {
   const { dogs: userDogs, loading: dogsLoading } = useDogs();
   const { swipeOnDog } = useSwipe();
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
+  const [showMatchModal, setShowMatchModal] = useState(false);
+  const [matchedDog, setMatchedDog] = useState<any>(null);
   const [swipeDirection, setSwipeDirection] = useState<string>('');
   const [swipeLoading, setSwipeLoading] = useState(false);
   const [filters, setFilters] = useState<any>({
@@ -114,16 +116,6 @@ export const Discovery = () => {
 
   const handleApplyFilters = (newFilters: any) => {
     setFilters(newFilters);
-    
-    toast.success("Filters Applied", {
-      description: "Finding pups that match your preferences!"
-    });
-    
-    // Refresh with new filters
-    refreshDogs();
-  };
-    setFilters(newFilters);
-    setShowFilterModal(false);
     
     toast.success("Filters Applied", {
       description: "Finding pups that match your preferences!"
@@ -365,12 +357,6 @@ export const Discovery = () => {
 
         <BottomNavigation />
 
-        <FilterModal 
-          isOpen={showFilterModal} 
-          onClose={() => setShowFilterModal(false)} 
-          onApplyFilters={handleApplyFilters}
-          currentFilters={filters}
-        />
 
         <MatchModal isOpen={showMatchModal} matchedDog={matchedDog} onSendMessage={handleSendMessage} onKeepSwiping={handleKeepSwiping} />
       </div>
