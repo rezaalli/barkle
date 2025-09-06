@@ -1,5 +1,7 @@
 # Welcome to your Lovable project
 
+<!-- Last updated: 2025-01-09 -->
+
 ## Project info
 
 **URL**: https://lovable.dev/projects/62459375-18c5-447e-8c31-06103d54b872
