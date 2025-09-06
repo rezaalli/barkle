@@ -227,7 +227,29 @@ export const Discovery = () => {
   if (!currentDog) {
     return (
       <div className="max-w-md mx-auto bg-background min-h-screen relative">
-        <div className="flex items-center justify-center h-screen pb-20">
+        {/* Header */}
+        <header className="px-4 py-3 bg-card border-b border-border flex items-center justify-between sticky top-0 z-10">
+          <div className="flex items-center">
+            <img src={buddyAvatar} alt="Your dog profile" className="w-10 h-10 rounded-full object-cover border-2 border-primary" />
+            <h1 className="text-xl font-bold text-foreground ml-2">Barkle</h1>
+          </div>
+          <div className="flex space-x-3">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleFilterClick}
+              className={`rounded-full ${isPremium ? 'text-primary' : ''}`}
+            >
+              <SlidersHorizontal className="w-5 h-5" />
+              {isPremium && <Crown className="h-3 w-3 absolute -top-1 -right-1" />}
+            </Button>
+            <Button variant="ghost" size="icon" className="rounded-full relative">
+              <MessageCircle className="w-5 h-5" />
+            </Button>
+          </div>
+        </header>
+        
+        <div className="flex items-center justify-center h-[calc(100vh-140px)]">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-foreground mb-2">No more pups nearby!</h2>
             <p className="text-muted-foreground mb-4">Try adjusting your filters or check back later.</p>
