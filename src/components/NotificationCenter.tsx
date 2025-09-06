@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useNotifications, AppNotification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
+import { useNavigate } from "react-router-dom";
 
 export const NotificationCenter = () => {
   const { 
@@ -16,6 +17,7 @@ export const NotificationCenter = () => {
     markAllAsRead, 
     clearNotification 
   } = useNotifications();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   const handleNotificationClick = (notification: AppNotification) => {
@@ -26,13 +28,13 @@ export const NotificationCenter = () => {
     // Handle navigation based on notification type
     if (notification.type === 'match' && notification.data) {
       // Navigate to matches or specific match
-      window.location.href = '/matches';
+      navigate('/matches');
     } else if (notification.type === 'message' && notification.data) {
       // Navigate to chat
-      window.location.href = `/chat/${notification.data.match_id}`;
+      navigate(`/chat/${notification.data.match_id}`);
     } else if (notification.type === 'playdate' && notification.data) {
       // Navigate to playdates
-      window.location.href = '/playdates';
+      navigate('/playdates');
     }
     setOpen(false);
   };

@@ -45,6 +45,7 @@ const App = () => {
             <Route path="/dog-editor" element={<DogProfileEditor />} />
             <Route path="/dog-editor/:dogId" element={<DogProfileEditor />} />
             <Route path="/verification" element={<OwnerVerification />} />
+            <Route path="/owner-verification" element={<OwnerVerification />} />
             <Route path="/health-verification" element={<PetHealthVerification />} />
             <Route path="/discover" element={<Discovery />} />
             <Route path="/matches" element={<Matches />} />

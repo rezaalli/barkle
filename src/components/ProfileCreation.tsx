@@ -109,7 +109,7 @@ export const ProfileCreation = () => {
       });
 
       // Navigate to verification page
-      navigate("/owner-verification");
+      navigate("/verification");
     } catch (error) {
       console.error('Error creating profile:', error);
       toast({
