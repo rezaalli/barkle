@@ -75,83 +75,110 @@ export const useDiscovery = () => {
     setError(null);
 
     try {
-      // Get user's own dog IDs to exclude them
+      console.log('Discovery: Starting fetch for user:', user.id);
+      
+      // Step 1: Get user's own dog IDs to exclude them
       const { data: userDogs, error: userDogsError } = await supabase
         .from('dogs')
         .select('id')
         .eq('owner_id', user.id);
 
-      if (userDogsError) throw userDogsError;
+      if (userDogsError) {
+        console.error('Discovery: Error fetching user dogs:', userDogsError);
+        throw userDogsError;
+      }
 
       const userDogIds = userDogs?.map(dog => dog.id) || [];
+      console.log('Discovery: User dog IDs:', userDogIds);
 
-      // Get dogs that haven't been swiped on by any of the user's dogs
-      let query = supabase
-        .from('dogs')
-        .select(`
-          *,
-          dog_photos!inner (
-            id,
-            photo_url,
-            is_primary,
-            order_index
-          )
-        `)
-        .eq('is_active', true)
-        .neq('owner_id', user.id); // Exclude user's own dogs
-
-      // If user has dogs, exclude dogs already swiped on
+      // Step 2: Get swiped dog IDs to exclude
+      let swipedDogIds: string[] = [];
       if (userDogIds.length > 0) {
-        // Get swiped dog IDs
         const { data: swipedDogs, error: swipeError } = await supabase
           .from('swipe_actions')
           .select('swiped_dog_id')
           .in('swiper_dog_id', userDogIds);
 
-        if (swipeError) throw swipeError;
-
-        const swipedDogIds = swipedDogs?.map(swipe => swipe.swiped_dog_id) || [];
-        
-        if (swipedDogIds.length > 0) {
-          const quotedIds = swipedDogIds.map((id: string) => `"${id}"`).join(',');
-          query = query.not('id', 'in', `(${quotedIds})`);
+        if (swipeError) {
+          console.error('Discovery: Error fetching swipe actions:', swipeError);
+          throw swipeError;
         }
+
+        swipedDogIds = swipedDogs?.map(swipe => swipe.swiped_dog_id) || [];
+        console.log('Discovery: Swiped dog IDs:', swipedDogIds.length);
       }
 
-      const { data: dogsData, error } = await query
+      // Step 3: Fetch dogs without nested relationships
+      let dogsQuery = supabase
+        .from('dogs')
+        .select('*')
+        .eq('is_active', true)
+        .neq('owner_id', user.id);
+
+      // Exclude swiped dogs
+      if (swipedDogIds.length > 0) {
+        dogsQuery = dogsQuery.not('id', 'in', `(${swipedDogIds.map(id => `"${id}"`).join(',')})`);
+      }
+
+      const { data: dogsData, error: dogsError } = await dogsQuery
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (error) throw error;
+      if (dogsError) {
+        console.error('Discovery: Error fetching dogs:', dogsError);
+        throw dogsError;
+      }
 
-      // Process data: ensure photos is always an array and compute distance
-      const processedDogs: DiscoverableDog[] = (dogsData || []).map((item: any) => {
-        const photosArray = Array.isArray(item.dog_photos)
-          ? item.dog_photos
-          : (item.dog_photos ? [item.dog_photos] : []);
+      console.log('Discovery: Fetched dogs:', dogsData?.length || 0);
 
-        const sortedPhotos = [...photosArray].sort((a: any, b: any) => {
+      if (!dogsData || dogsData.length === 0) {
+        setDogs([]);
+        setLoading(false);
+        return;
+      }
+
+      // Step 4: Fetch photos for all dogs
+      const dogIds = dogsData.map(dog => dog.id);
+      const { data: photosData, error: photosError } = await supabase
+        .from('dog_photos')
+        .select('*')
+        .in('dog_id', dogIds)
+        .order('is_primary', { ascending: false })
+        .order('order_index', { ascending: true });
+
+      if (photosError) {
+        console.error('Discovery: Error fetching photos:', photosError);
+        throw photosError;
+      }
+
+      console.log('Discovery: Fetched photos:', photosData?.length || 0);
+
+      // Step 5: Stitch photos into dogs
+      const processedDogs: DiscoverableDog[] = dogsData.map((dog: any) => {
+        const dogPhotos = (photosData || []).filter(photo => photo.dog_id === dog.id);
+        
+        const sortedPhotos = dogPhotos.sort((a: any, b: any) => {
           if (a.is_primary && !b.is_primary) return -1;
           if (!a.is_primary && b.is_primary) return 1;
           return (a.order_index ?? 0) - (b.order_index ?? 0);
         });
 
-        const dog: DiscoverableDog = {
-          ...item,
+        const processedDog: DiscoverableDog = {
+          ...dog,
           photos: sortedPhotos,
         };
 
         // Calculate distance if both user and dog have location
-        if (userLocation && item.latitude && item.longitude) {
-          dog.distance = calculateDistance(
+        if (userLocation && dog.latitude && dog.longitude) {
+          processedDog.distance = calculateDistance(
             userLocation.lat,
             userLocation.lng,
-            item.latitude,
-            item.longitude
+            dog.latitude,
+            dog.longitude
           );
         }
 
-        return dog;
+        return processedDog;
       });
 
       // Sort boosted first (placeholder), then by distance, then by created date
@@ -166,8 +193,10 @@ export const useDiscovery = () => {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
 
+      console.log('Discovery: Processed dogs:', processedDogs.length);
       setDogs(processedDogs);
     } catch (err) {
+      console.error('Discovery: Fetch error:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch dogs');
     } finally {
       setLoading(false);

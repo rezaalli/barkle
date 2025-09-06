@@ -62,16 +62,22 @@ export const useMatchesWithProfiles = () => {
     setError(null);
 
     try {
-      // Get user's dog IDs
+      console.log('Matches: Starting fetch for user:', user.id);
+      
+      // Step 1: Get user's dog IDs
       const { data: userDogs, error: dogsError } = await supabase
         .from('dogs')
         .select('id')
         .eq('owner_id', user.id)
         .eq('is_active', true);
 
-      if (dogsError) throw dogsError;
+      if (dogsError) {
+        console.error('Matches: Error fetching user dogs:', dogsError);
+        throw dogsError;
+      }
 
       const dogIds = userDogs?.map(dog => dog.id) || [];
+      console.log('Matches: User dog IDs:', dogIds);
 
       if (dogIds.length === 0) {
         setMatches([]);
@@ -80,133 +86,163 @@ export const useMatchesWithProfiles = () => {
         return;
       }
 
-      // Fetch matches with related dog and profile information
+      // Step 2: Fetch matches without nested joins
       const { data: matchData, error: matchError } = await supabase
         .from('matches')
-        .select(`
-          *,
-          dog1:dogs!matches_dog_1_id_fkey (
-            id,
-            name,
-            breed,
-            age,
-            bio,
-            is_verified,
-            owner_id,
-            dog_photos (
-              photo_url,
-              is_primary,
-              order_index
-            ),
-            profiles!dogs_owner_id_fkey (
-              first_name,
-              last_name,
-              location
-            )
-          ),
-          dog2:dogs!matches_dog_2_id_fkey (
-            id,
-            name,
-            breed,
-            age,
-            bio,
-            is_verified,
-            owner_id,
-            dog_photos (
-              photo_url,
-              is_primary,
-              order_index
-            ),
-            profiles!dogs_owner_id_fkey (
-              first_name,
-              last_name,
-              location
-            )
-          )
-        `)
-        .or(`dog_1_id.in.(${dogIds.map(id => '"' + id + '"').join(',')}),dog_2_id.in.(${dogIds.map(id => '"' + id + '"').join(',')})`)
+        .select('*')
+        .or(`dog_1_id.in.(${dogIds.map(id => `"${id}"`).join(',')}),dog_2_id.in.(${dogIds.map(id => `"${id}"`).join(',')})`)
         .order('created_at', { ascending: false });
 
-      if (matchError) throw matchError;
+      if (matchError) {
+        console.error('Matches: Error fetching matches:', matchError);
+        throw matchError;
+      }
 
-      // Process matches to get the "other" dog and latest messages
-      const processedMatches = await Promise.all(
-        (matchData || []).map(async (match: any) => {
-          // Determine which dog is the "other" dog (not owned by current user)
-          const otherDog = dogIds.includes(match.dog_1_id) ? match.dog2 : match.dog1;
-          
-          if (!otherDog) return null;
+      console.log('Matches: Fetched matches:', matchData?.length || 0);
 
-          // Get latest message for this match
-          const { data: latestMessage } = await supabase
-            .from('messages')
-            .select('*')
-            .eq('match_id', match.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
+      if (!matchData || matchData.length === 0) {
+        setMatches([]);
+        setStats({ newMatches: 0, totalMatches: 0, scheduledPlaydates: 0 });
+        setLoading(false);
+        return;
+      }
 
-          // Get unread message count
-          const { count: unreadCount } = await supabase
-            .from('messages')
-            .select('id', { count: 'exact' })
-            .eq('match_id', match.id)
-            .eq('is_read', false)
-            .not('sender_dog_id', 'in', `(${dogIds.map(id => '"' + id + '"').join(',')})`);
+      // Step 3: Get other dog IDs (counterparts)
+      const otherDogIds = matchData.map(match => {
+        return dogIds.includes(match.dog_1_id) ? match.dog_2_id : match.dog_1_id;
+      });
 
-          // Check if there's a scheduled playdate
-          const { data: playdate } = await supabase
-            .from('playdates')
-            .select('id')
-            .eq('match_id', match.id)
-            .in('status', ['pending', 'confirmed'])
-            .maybeSingle();
+      console.log('Matches: Other dog IDs:', otherDogIds.length);
 
-          // Sort photos - primary first, then by order_index
-          const sortedPhotos = (otherDog.dog_photos || []).sort((a: any, b: any) => {
-            if (a.is_primary && !b.is_primary) return -1;
-            if (!a.is_primary && b.is_primary) return 1;
-            return a.order_index - b.order_index;
-          });
+      // Step 4: Fetch all other dogs
+      const { data: dogsData, error: otherDogsError } = await supabase
+        .from('dogs')
+        .select('*')
+        .in('id', otherDogIds);
 
-          return {
-            ...match,
-            matched_dog: {
-              ...otherDog,
-              photos: sortedPhotos,
-              profiles: otherDog.profiles
-            },
-            latest_message: latestMessage,
-            unread_count: unreadCount || 0,
-            has_playdate: !!playdate
-          };
-        })
-      );
+      if (otherDogsError) {
+        console.error('Matches: Error fetching other dogs:', otherDogsError);
+        throw otherDogsError;
+      }
 
-      const validMatches = processedMatches.filter(match => match !== null) as MatchWithProfile[];
+      // Step 5: Fetch profiles for other dogs
+      const otherOwnerIds = dogsData?.map(dog => dog.owner_id) || [];
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, first_name, last_name, location')
+        .in('user_id', otherOwnerIds);
+
+      if (profilesError) {
+        console.error('Matches: Error fetching profiles:', profilesError);
+        throw profilesError;
+      }
+
+      // Step 6: Fetch photos for other dogs
+      const { data: photosData, error: photosError } = await supabase
+        .from('dog_photos')
+        .select('*')
+        .in('dog_id', otherDogIds)
+        .order('is_primary', { ascending: false })
+        .order('order_index', { ascending: true });
+
+      if (photosError) {
+        console.error('Matches: Error fetching photos:', photosError);
+        throw photosError;
+      }
+
+      // Step 7: Fetch latest messages for all matches
+      const matchIds = matchData.map(m => m.id);
+      const latestMessagesPromises = matchIds.map(async (matchId) => {
+        const { data } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('match_id', matchId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        return { matchId, message: data };
+      });
+
+      const latestMessagesResults = await Promise.all(latestMessagesPromises);
+      const latestMessagesMap = new Map(latestMessagesResults.map(r => [r.matchId, r.message]));
+
+      // Step 8: Fetch unread counts for all matches
+      const unreadCountsPromises = matchIds.map(async (matchId) => {
+        const { count } = await supabase
+          .from('messages')
+          .select('id', { count: 'exact' })
+          .eq('match_id', matchId)
+          .eq('is_read', false)
+          .not('sender_dog_id', 'in', `(${dogIds.map(id => `"${id}"`).join(',')})`);
+        return { matchId, count: count || 0 };
+      });
+
+      const unreadCountsResults = await Promise.all(unreadCountsPromises);
+      const unreadCountsMap = new Map(unreadCountsResults.map(r => [r.matchId, r.count]));
+
+      // Step 9: Fetch playdates for all matches
+      const { data: playdatesData, error: playdatesError } = await supabase
+        .from('playdates')
+        .select('match_id')
+        .in('match_id', matchIds)
+        .in('status', ['pending', 'confirmed']);
+
+      if (playdatesError) {
+        console.error('Matches: Error fetching playdates:', playdatesError);
+      }
+
+      const playdateMatchIds = new Set(playdatesData?.map(p => p.match_id) || []);
+
+      // Step 10: Stitch everything together
+      const processedMatches: MatchWithProfile[] = matchData.map((match: any) => {
+        const otherDogId = dogIds.includes(match.dog_1_id) ? match.dog_2_id : match.dog_1_id;
+        const otherDog = dogsData?.find(dog => dog.id === otherDogId);
+        
+        if (!otherDog) return null;
+
+        const profile = profilesData?.find(p => p.user_id === otherDog.owner_id);
+        const dogPhotos = (photosData || []).filter(photo => photo.dog_id === otherDogId);
+        
+        const sortedPhotos = dogPhotos.sort((a: any, b: any) => {
+          if (a.is_primary && !b.is_primary) return -1;
+          if (!a.is_primary && b.is_primary) return 1;
+          return (a.order_index ?? 0) - (b.order_index ?? 0);
+        });
+
+        return {
+          ...match,
+          matched_dog: {
+            ...otherDog,
+            photos: sortedPhotos,
+            profiles: profile || { first_name: '', last_name: '', location: null }
+          },
+          latest_message: latestMessagesMap.get(match.id) || null,
+          unread_count: unreadCountsMap.get(match.id) || 0,
+          has_playdate: playdateMatchIds.has(match.id)
+        };
+      }).filter(match => match !== null) as MatchWithProfile[];
+
+      console.log('Matches: Processed matches:', processedMatches.length);
       
       // Calculate stats
       const now = new Date();
       const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
       
-      const newMatches = validMatches.filter(match => 
+      const newMatches = processedMatches.filter(match => 
         new Date(match.created_at) > oneDayAgo
       ).length;
 
-      const { count: scheduledPlaydates } = await supabase
-        .from('playdates')
-        .select('id', { count: 'exact' })
-        .in('match_id', validMatches.map(m => m.id))
-        .in('status', ['pending', 'confirmed']);
+      const scheduledPlaydates = playdatesData?.length || 0;
 
-      setMatches(validMatches);
+      setMatches(processedMatches);
       setStats({
         newMatches,
-        totalMatches: validMatches.length,
-        scheduledPlaydates: scheduledPlaydates || 0
+        totalMatches: processedMatches.length,
+        scheduledPlaydates
       });
 
     } catch (err) {
+      console.error('Matches: Fetch error:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch matches');
     } finally {
       setLoading(false);

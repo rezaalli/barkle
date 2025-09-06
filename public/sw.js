@@ -1,5 +1,5 @@
 // Minimal service worker for PWA and push notifications
-const CACHE_NAME = 'barkle-cache-v1';
+const CACHE_NAME = 'barkle-cache-v2';
 
 self.addEventListener('install', (event) => {
   console.log('Service Worker installing...');
