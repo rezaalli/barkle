@@ -20,10 +20,10 @@ import { toast } from "sonner";
 import buddyAvatar from "@/assets/buddy-avatar.jpg";
 
 export const Discovery = () => {
-  const { user, isPremium } = useAuth();
+  const { user, isPremium, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { dogs: discoverableDogs, loading: discoveryLoading, refreshDogs } = useDiscovery();
-  const { dogs: userDogs } = useDogs();
+  const { dogs: userDogs, loading: dogsLoading } = useDogs();
   const { swipeOnDog } = useSwipe();
   const [currentDogIndex, setCurrentDogIndex] = useState(0);
   const [showFilterModal, setShowFilterModal] = useState(false);
@@ -49,19 +49,19 @@ export const Discovery = () => {
     preventDefaultTouchmoveEvent: true,
   });
 
-  // Redirect to auth if not logged in
+  // Redirect to auth if not logged in (only after auth is done loading)
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       navigate('/auth');
     }
-  }, [user, navigate]);
+  }, [authLoading, user, navigate]);
 
-  // If user has no dogs, redirect to profile creation
+  // If user has no dogs, redirect to profile creation (only after dogs are done loading)
   useEffect(() => {
-    if (user && userDogs.length === 0) {
+    if (!authLoading && user && !dogsLoading && userDogs.length === 0) {
       navigate('/');
     }
-  }, [user, userDogs, navigate]);
+  }, [authLoading, user, dogsLoading, userDogs, navigate]);
 
   const handleSwipe = async (action: 'like' | 'dislike' | 'super_like') => {
     if (!currentDog || !userDogs[0] || swipeLoading) return;
@@ -175,11 +175,7 @@ export const Discovery = () => {
     }
   }, [currentDogIndex, discoverableDogs.length, refreshDogs]);
 
-  if (!user) {
-    return null;
-  }
-
-  if (discoveryLoading) {
+  if (authLoading || dogsLoading || discoveryLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>

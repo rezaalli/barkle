@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -50,7 +50,7 @@ export const useMatchesWithProfiles = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchMatches = useCallback(async () => {
     if (!user) {
       setMatches([]);
       setStats({ newMatches: 0, totalMatches: 0, scheduledPlaydates: 0 });
@@ -58,159 +58,162 @@ export const useMatchesWithProfiles = () => {
       return;
     }
 
-    const fetchMatches = async () => {
-      try {
-        // Get user's dog IDs
-        const { data: userDogs, error: dogsError } = await supabase
-          .from('dogs')
-          .select('id')
-          .eq('owner_id', user.id)
-          .eq('is_active', true);
+    setLoading(true);
+    setError(null);
 
-        if (dogsError) throw dogsError;
+    try {
+      // Get user's dog IDs
+      const { data: userDogs, error: dogsError } = await supabase
+        .from('dogs')
+        .select('id')
+        .eq('owner_id', user.id)
+        .eq('is_active', true);
 
-        const dogIds = userDogs?.map(dog => dog.id) || [];
+      if (dogsError) throw dogsError;
 
-        if (dogIds.length === 0) {
-          setMatches([]);
-          setStats({ newMatches: 0, totalMatches: 0, scheduledPlaydates: 0 });
-          setLoading(false);
-          return;
-        }
+      const dogIds = userDogs?.map(dog => dog.id) || [];
 
-        // Fetch matches with related dog and profile information
-        const { data: matchData, error: matchError } = await supabase
-          .from('matches')
-          .select(`
-            *,
-            dog1:dogs!matches_dog_1_id_fkey (
-              id,
-              name,
-              breed,
-              age,
-              bio,
-              is_verified,
-              owner_id,
-              dog_photos (
-                photo_url,
-                is_primary,
-                order_index
-              ),
-              profiles!dogs_owner_id_fkey (
-                first_name,
-                last_name,
-                location
-              )
-            ),
-            dog2:dogs!matches_dog_2_id_fkey (
-              id,
-              name,
-              breed,
-              age,
-              bio,
-              is_verified,
-              owner_id,
-              dog_photos (
-                photo_url,
-                is_primary,
-                order_index
-              ),
-              profiles!dogs_owner_id_fkey (
-                first_name,
-                last_name,
-                location
-              )
-            )
-          `)
-          .or(`dog_1_id.in.(${dogIds.join(',')}),dog_2_id.in.(${dogIds.join(',')})`)
-          .order('created_at', { ascending: false });
-
-        if (matchError) throw matchError;
-
-        // Process matches to get the "other" dog and latest messages
-        const processedMatches = await Promise.all(
-          (matchData || []).map(async (match: any) => {
-            // Determine which dog is the "other" dog (not owned by current user)
-            const otherDog = dogIds.includes(match.dog_1_id) ? match.dog2 : match.dog1;
-            
-            if (!otherDog) return null;
-
-            // Get latest message for this match
-            const { data: latestMessage } = await supabase
-              .from('messages')
-              .select('*')
-              .eq('match_id', match.id)
-              .order('created_at', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            // Get unread message count
-            const { count: unreadCount } = await supabase
-              .from('messages')
-              .select('id', { count: 'exact' })
-              .eq('match_id', match.id)
-              .eq('is_read', false)
-              .not('sender_dog_id', 'in', `(${dogIds.join(',')})`);
-
-            // Check if there's a scheduled playdate
-            const { data: playdate } = await supabase
-              .from('playdates')
-              .select('id')
-              .eq('match_id', match.id)
-              .in('status', ['pending', 'confirmed'])
-              .maybeSingle();
-
-            // Sort photos - primary first, then by order_index
-            const sortedPhotos = (otherDog.dog_photos || []).sort((a: any, b: any) => {
-              if (a.is_primary && !b.is_primary) return -1;
-              if (!a.is_primary && b.is_primary) return 1;
-              return a.order_index - b.order_index;
-            });
-
-            return {
-              ...match,
-              matched_dog: {
-                ...otherDog,
-                photos: sortedPhotos,
-                profiles: otherDog.profiles
-              },
-              latest_message: latestMessage,
-              unread_count: unreadCount || 0,
-              has_playdate: !!playdate
-            };
-          })
-        );
-
-        const validMatches = processedMatches.filter(match => match !== null) as MatchWithProfile[];
-        
-        // Calculate stats
-        const now = new Date();
-        const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-        
-        const newMatches = validMatches.filter(match => 
-          new Date(match.created_at) > oneDayAgo
-        ).length;
-
-        const { count: scheduledPlaydates } = await supabase
-          .from('playdates')
-          .select('id', { count: 'exact' })
-          .in('match_id', validMatches.map(m => m.id))
-          .in('status', ['pending', 'confirmed']);
-
-        setMatches(validMatches);
-        setStats({
-          newMatches,
-          totalMatches: validMatches.length,
-          scheduledPlaydates: scheduledPlaydates || 0
-        });
-
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch matches');
-      } finally {
+      if (dogIds.length === 0) {
+        setMatches([]);
+        setStats({ newMatches: 0, totalMatches: 0, scheduledPlaydates: 0 });
         setLoading(false);
+        return;
       }
-    };
 
+      // Fetch matches with related dog and profile information
+      const { data: matchData, error: matchError } = await supabase
+        .from('matches')
+        .select(`
+          *,
+          dog1:dogs!matches_dog_1_id_fkey (
+            id,
+            name,
+            breed,
+            age,
+            bio,
+            is_verified,
+            owner_id,
+            dog_photos (
+              photo_url,
+              is_primary,
+              order_index
+            ),
+            profiles!dogs_owner_id_fkey (
+              first_name,
+              last_name,
+              location
+            )
+          ),
+          dog2:dogs!matches_dog_2_id_fkey (
+            id,
+            name,
+            breed,
+            age,
+            bio,
+            is_verified,
+            owner_id,
+            dog_photos (
+              photo_url,
+              is_primary,
+              order_index
+            ),
+            profiles!dogs_owner_id_fkey (
+              first_name,
+              last_name,
+              location
+            )
+          )
+        `)
+        .or(`dog_1_id.in.(${dogIds.join(',')}),dog_2_id.in.(${dogIds.join(',')})`)
+        .order('created_at', { ascending: false });
+
+      if (matchError) throw matchError;
+
+      // Process matches to get the "other" dog and latest messages
+      const processedMatches = await Promise.all(
+        (matchData || []).map(async (match: any) => {
+          // Determine which dog is the "other" dog (not owned by current user)
+          const otherDog = dogIds.includes(match.dog_1_id) ? match.dog2 : match.dog1;
+          
+          if (!otherDog) return null;
+
+          // Get latest message for this match
+          const { data: latestMessage } = await supabase
+            .from('messages')
+            .select('*')
+            .eq('match_id', match.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          // Get unread message count
+          const { count: unreadCount } = await supabase
+            .from('messages')
+            .select('id', { count: 'exact' })
+            .eq('match_id', match.id)
+            .eq('is_read', false)
+            .not('sender_dog_id', 'in', `(${dogIds.join(',')})`);
+
+          // Check if there's a scheduled playdate
+          const { data: playdate } = await supabase
+            .from('playdates')
+            .select('id')
+            .eq('match_id', match.id)
+            .in('status', ['pending', 'confirmed'])
+            .maybeSingle();
+
+          // Sort photos - primary first, then by order_index
+          const sortedPhotos = (otherDog.dog_photos || []).sort((a: any, b: any) => {
+            if (a.is_primary && !b.is_primary) return -1;
+            if (!a.is_primary && b.is_primary) return 1;
+            return a.order_index - b.order_index;
+          });
+
+          return {
+            ...match,
+            matched_dog: {
+              ...otherDog,
+              photos: sortedPhotos,
+              profiles: otherDog.profiles
+            },
+            latest_message: latestMessage,
+            unread_count: unreadCount || 0,
+            has_playdate: !!playdate
+          };
+        })
+      );
+
+      const validMatches = processedMatches.filter(match => match !== null) as MatchWithProfile[];
+      
+      // Calculate stats
+      const now = new Date();
+      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      
+      const newMatches = validMatches.filter(match => 
+        new Date(match.created_at) > oneDayAgo
+      ).length;
+
+      const { count: scheduledPlaydates } = await supabase
+        .from('playdates')
+        .select('id', { count: 'exact' })
+        .in('match_id', validMatches.map(m => m.id))
+        .in('status', ['pending', 'confirmed']);
+
+      setMatches(validMatches);
+      setStats({
+        newMatches,
+        totalMatches: validMatches.length,
+        scheduledPlaydates: scheduledPlaydates || 0
+      });
+
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch matches');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
     fetchMatches();
 
     // Set up real-time listener for new matches
@@ -235,15 +238,11 @@ export const useMatchesWithProfiles = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [fetchMatches]);
 
-  const refreshMatches = () => {
-    if (user) {
-      setLoading(true);
-      setMatches([]);
-      // This will trigger the useEffect to refetch
-    }
-  };
+  const refreshMatches = useCallback(async () => {
+    await fetchMatches();
+  }, [fetchMatches]);
 
   return {
     matches,

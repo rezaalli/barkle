@@ -11,17 +11,17 @@ import { useMatchesWithProfiles } from "@/hooks/useMatchesWithProfiles";
 import { toast } from "sonner";
 
 export const Matches = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState<'new' | 'recent' | 'all'>('new');
   const { matches, stats, loading, error, refreshMatches } = useMatchesWithProfiles();
 
-  // Redirect to auth if not logged in
+  // Redirect to auth if not logged in (only after auth is done loading)
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       navigate('/auth');
     }
-  }, [user, navigate]);
+  }, [authLoading, user, navigate]);
 
   const filteredMatches = useMemo(() => {
     const now = new Date();
@@ -69,11 +69,7 @@ export const Matches = () => {
     refreshMatches();
   };
 
-  if (!user) {
-    return null;
-  }
-
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
