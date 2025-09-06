@@ -108,8 +108,8 @@ export const ProfileCreation = () => {
         description: `${profile.name}'s profile has been created successfully!`,
       });
 
-      // Navigate to verification page
-      navigate("/verification");
+      // Navigate to discover page
+      navigate("/discover");
     } catch (error) {
       console.error('Error creating profile:', error);
       toast({

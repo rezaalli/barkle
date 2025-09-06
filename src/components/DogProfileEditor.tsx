@@ -143,7 +143,7 @@ export const DogProfileEditor = ({ dogId, onComplete }: DogProfileEditorProps) =
       }
 
       onComplete?.();
-      navigate('/');
+      navigate('/discover');
     } catch (error) {
       console.error('Error saving dog profile:', error);
       toast.error('An unexpected error occurred');
@@ -164,7 +164,7 @@ export const DogProfileEditor = ({ dogId, onComplete }: DogProfileEditorProps) =
       toast.error('Failed to delete dog profile: ' + error);
     } else {
       toast.success('Dog profile deleted successfully');
-      navigate('/');
+      navigate('/discover');
     }
     setLoading(false);
   };
@@ -177,7 +177,7 @@ export const DogProfileEditor = ({ dogId, onComplete }: DogProfileEditorProps) =
             <Button 
               variant="ghost" 
               size="icon" 
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/discover')}
               className="mr-3"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -354,7 +354,7 @@ export const DogProfileEditor = ({ dogId, onComplete }: DogProfileEditorProps) =
             <Button
               type="button"
               variant="outline"
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/discover')}
               disabled={loading}
             >
               Cancel
