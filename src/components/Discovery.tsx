@@ -53,12 +53,7 @@ export const Discovery = () => {
   // Show auth gate inline instead of redirecting
   const showAuthGate = !authLoading && !user;
 
-  // If user has no dogs, redirect to profile creation (only after dogs are done loading)
-  useEffect(() => {
-    if (!authLoading && user && !dogsLoading && userDogs.length === 0) {
-      navigate('/');
-    }
-  }, [authLoading, user, dogsLoading, userDogs, navigate]);
+  // Note: No redirect when user has no dogs; we show an inline empty state instead
 
   const handleSwipe = async (action: 'like' | 'dislike' | 'super_like') => {
     if (!currentDog || !userDogs[0] || swipeLoading) return;
@@ -190,6 +185,21 @@ export const Discovery = () => {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  // Inline empty state when user has no dogs
+  if (!dogsLoading && user && userDogs.length === 0) {
+    return (
+      <div className="max-w-md mx-auto bg-background min-h-screen flex items-center justify-center p-4">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-foreground mb-2">Create your dog profile</h2>
+          <p className="text-muted-foreground mb-6">Add your pup to start discovering matches.</p>
+          <Button onClick={() => navigate('/dog-editor')} className="w-full">
+            Create Dog Profile
+          </Button>
+        </div>
       </div>
     );
   }
